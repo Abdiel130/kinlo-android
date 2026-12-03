@@ -1,7 +1,8 @@
 # Estándares de código — Kinlo (Android)
 
 Reglas obligatorias para cualquier persona o agente que escriba código en este repositorio. El
-contexto del producto está en [README.md](README.md).
+contexto del producto está en [README.md](README.md). Toda pantalla sigue la identidad visual
+«Latido», documentada en `docs/design.md` de `kinlo-desktop` y compartida con escritorio.
 
 Principio rector: **antes de crear algo, busca lo que ya existe.** Añadir un color, un componente o
 una utilidad paralela a uno que ya existe es un error de revisión, no una preferencia de estilo.
@@ -12,9 +13,11 @@ una utilidad paralela a uno que ya existe es un error de revisión, no una prefe
 
 1. **Cero cadenas de texto en el código.** Todo texto visible va en `res/values/strings.xml` y se
    lee con `stringResource(R.string.x)`.
-2. **Cero colores literales en composables.** El color sale de `MaterialTheme.colorScheme` o de los
-   colores extendidos del tema en `ui/theme/`. Si falta uno, se añade al tema en claro y oscuro.
-3. **Cero `dp` sueltos para espaciado.** Se usan los tokens de espaciado, radio y tamaño del tema.
+2. **Cero colores literales en composables.** El color sale de `Kinlo.colors` (tokens de la
+   identidad en `ui/theme/`). Si falta uno, se añade al tema en claro y oscuro, y también al tema
+   de escritorio y a la guía de identidad.
+3. **Cero `dp` sueltos para espaciado.** Se usan los tokens de espaciado, radio, tamaño y movimiento
+   del tema (`KinloSpacing`, `KinloRadius`, `KinloSize`, `KinloMotion`).
 4. **Cero emoji en la interfaz.** Iconografía vectorial en `res/drawable/ic_<nombre>.xml`.
 5. **La UI nunca toca persistencia ni red directamente.** Pasa por un repositorio, siempre a través
    de su interfaz de dominio.

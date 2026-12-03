@@ -6,52 +6,84 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.mexadev.kinlo.service.LinkService
+import com.mexadev.kinlo.ui.KinloApp
+import com.mexadev.kinlo.ui.about.AboutViewModel
+import com.mexadev.kinlo.ui.components.ProvidePulse
+import com.mexadev.kinlo.ui.home.HomeViewModel
+import com.mexadev.kinlo.ui.pairing.PairingViewModel
 import com.mexadev.kinlo.ui.theme.KinloTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            KinloTheme {
-                HomeScreen()
+
+    private val container get() = (application as KinloApplication).container
+
+    private val pairingViewModel: PairingViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as KinloApplication).container
+                PairingViewModel(
+                    container.pairingRepository,
+                    container.linkRepository,
+                    container.thisDevice,
+                )
             }
         }
     }
-}
 
-@Composable
-private fun HomeScreen(modifier: Modifier = Modifier) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.home_status_waiting),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+    private val homeViewModel: HomeViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as KinloApplication).container
+                HomeViewModel(container.linkRepository)
+            }
         }
     }
-}
 
-@Preview(showBackground = true)
-@Composable
-private fun HomeScreenPreview() {
-    KinloTheme {
-        HomeScreen()
+    private val aboutViewModel: AboutViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as KinloApplication).container
+                AboutViewModel(container.aboutRepository, container.linkRepository)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        keepLinkAlive()
+        setContent {
+            KinloTheme {
+                ProvidePulse {
+                    KinloApp(pairingViewModel, homeViewModel, aboutViewModel)
+                }
+            }
+        }
+    }
+
+    // Con la app al frente Android sí deja iniciar el servicio: se hace en cuanto hay una PC
+    // vinculada, para que el enlace siga al cerrar la app.
+    private fun keepLinkAlive() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                container.linkRepository.overview
+                    .map { it.pcs.isNotEmpty() }
+                    .distinctUntilChanged()
+                    .filter { it }
+                    .collect { LinkService.start(this@MainActivity) }
+            }
+        }
     }
 }

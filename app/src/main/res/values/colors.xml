@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FF1B1F3B</color>
+    <!-- Tinta de Kinlo: el mismo color de la Isla y del fondo oscuro. -->
+    <color name="ic_launcher_background">#FF0B0C10</color>
+    <color name="window_background">#FFF3F1EC</color>
 </resources>

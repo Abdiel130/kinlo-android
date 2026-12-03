@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Abdiel Chávez
+package com.mexadev.kinlo.data.link.protocol
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.EOFException
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+
+// El protocolo de Kinlo tal como lo define kinlo-desktop/protocol/PROTOCOL.md.
+object Protocol {
+    const val VERSION = 1
+    const val PORT = 47820
+    const val MAX_FRAME = 1 shl 20
+    const val MAX_DATAGRAM = 512
+    const val HANDSHAKE_MILLIS = 10_000
+    // Sin recibir nada de la PC en este tiempo, la conexión se da por muerta. La PC late cada 10 s:
+    // así el celular nunca necesita temporizadores propios.
+    const val IDLE_MILLIS = 45_000
+    // Cambios de un mismo tema más seguidos que esto se agrupan y se manda solo el último.
+    const val COALESCE_MILLIS = 250L
+    const val TOPIC_BATTERY = "battery"
+}
+
+object Types {
+    const val HELLO = "sys.hello"
+    const val WELCOME = "sys.welcome"
+    const val PING = "sys.ping"
+    const val PONG = "sys.pong"
+    const val RESULT = "sys.result"
+    const val BYE = "sys.bye"
+    const val PAIR_REQUEST = "pair.request"
+    const val PAIR_ACCEPT = "pair.accept"
+    const val PAIR_REVOKE = "pair.revoke"
+    const val PRESENCE_STATE = "presence.state"
+    const val BATTERY_STATE = "battery.state"
+}
+
+object Reasons {
+    const val UNSUPPORTED_VERSION = "unsupported_version"
+    const val SCAN_REQUIRED = "scan_required"
+    const val NETWORK_NOT_ALLOWED = "network_not_allowed"
+    const val UNPAIRED = "unpaired"
+    const val SHUTTING_DOWN = "shutting_down"
+    const val LEFT_NETWORK = "left_network"
+    const val REPLACED = "replaced"
+    const val TIMEOUT = "timeout"
+    const val PROTOCOL_ERROR = "protocol_error"
+}
+
+object Errors {
+    const val UNKNOWN_TYPE = "unknown_type"
+    const val BAD_PROOF = "bad_proof"
+}
+
+val ProtocolJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+    explicitNulls = false
+}
+
+@Serializable
+data class Envelope(
+    val id: Long,
+    val type: String,
+    val re: Long? = null,
+    val body: JsonObject = JsonObject(emptyMap()),
+)
+
+@Serializable
+data class Hello(
+    val protocol: Int,
+    val name: String,
+    val os: String = "",
+    val appVersion: String = "",
+)
+
+@Serializable
+data class PresenceInfo(val ble: Boolean = false)
+
+@Serializable
+data class Welcome(
+    val protocol: Int,
+    val name: String,
+    val os: String,
+    val appVersion: String,
+    val paired: Boolean,
+    val autoReconnect: Boolean,
+    val presenceKey: String? = null,
+    val presence: PresenceInfo = PresenceInfo(),
+    val topics: List<String> = emptyList(),
+)
+
+@Serializable
+data class ResultBody(val ok: Boolean, val error: String? = null, val message: String? = null)
+
+@Serializable
+data class Bye(val reason: String)
+
+@Serializable
+data class ProofBody(val proof: String)
+
+@Serializable
+data class BatteryBody(val percent: Int, val charging: Boolean)
+
+class ProtocolException(message: String) : IOException(message)
+
+// Convierte un cuerpo tipado en el objeto JSON del sobre.
+inline fun <reified T> bodyOf(value: T): JsonObject =
+    ProtocolJson.encodeToJsonElement(value).jsonObject
+
+// Lee el cuerpo de un sobre; un cuerpo inválido es un error de protocolo.
+inline fun <reified T> Envelope.bodyAs(): T =
+    try {
+        ProtocolJson.decodeFromJsonElement<T>(body)
+    } catch (error: IllegalArgumentException) {
+        throw ProtocolException("cuerpo inválido en $type: ${error.message}")
+    }
+
+// Marcos: 4 bytes big-endian con la longitud y luego JSON en UTF-8.
+object Frames {
+    private const val HEADER = 4
+    private const val BYTE_MASK = 0xFF
+    private const val SHIFT_3 = 24
+    private const val SHIFT_2 = 16
+    private const val SHIFT_1 = 8
+
+    fun encode(envelope: Envelope): ByteArray {
+        val json = ProtocolJson.encodeToString(Envelope.serializer(), envelope).toByteArray()
+        if (json.size > Protocol.MAX_FRAME) throw ProtocolException("marco de ${json.size} bytes")
+        val out = ByteArrayOutputStream(HEADER + json.size)
+        val length = json.size
+        out.write((length ushr SHIFT_3) and BYTE_MASK)
+        out.write((length ushr SHIFT_2) and BYTE_MASK)
+        out.write((length ushr SHIFT_1) and BYTE_MASK)
+        out.write(length and BYTE_MASK)
+        out.write(json)
+        return out.toByteArray()
+    }
+
+    // Un solo write por marco: un solo registro TLS por mensaje.
+    fun write(output: OutputStream, envelope: Envelope) {
+        output.write(encode(envelope))
+        output.flush()
+    }
+
+    // Siguiente marco; null si el otro lado cerró limpio entre marcos.
+    fun read(input: InputStream): Envelope? {
+        val data = DataInputStream(input)
+        val length = try {
+            data.readInt()
+        } catch (_: EOFException) {
+            return null
+        }
+        if (length <= 0 || length > Protocol.MAX_FRAME) {
+            throw ProtocolException("marco de $length bytes fuera del rango permitido")
+        }
+        val payload = ByteArray(length)
+        data.readFully(payload)
+        return try {
+            ProtocolJson.decodeFromString(Envelope.serializer(), payload.decodeToString())
+        } catch (error: IllegalArgumentException) {
+            throw ProtocolException("mensaje mal formado: ${error.message}")
+        }
+    }
+}

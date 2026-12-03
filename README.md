@@ -5,14 +5,15 @@ Android y tus PCs con Windows o Linux. Aquí viven la conexión con Spotify, el
 servidor cifrado al que se conectan las PCs y el anuncio Bluetooth que les
 demuestra que estás cerca.
 
-Versión actual: **0.0.2**
+Versión actual: **0.1.0**
 
 > Estado: esqueleto inicial. El roadmap, la arquitectura y el protocolo viven en
 > [`kinlo-desktop`](https://github.com/Abdiel130/kinlo-desktop).
 
 ## Qué hace (cuando esté listo)
 
-- Controla Spotify con la Web API: me gusta, playlists, cola y búsqueda. El
+- Controla Spotify como en el auto, con la Web API: me gusta, elegir playlist,
+  cola y búsqueda; las playlists se editan en la app de Spotify. El
   token nunca sale del celular.
 - Abre su servidor solo en redes Wi-Fi permitidas (casa, oficina).
 - Anuncia su presencia por BLE con un token que cambia cada 30 s.

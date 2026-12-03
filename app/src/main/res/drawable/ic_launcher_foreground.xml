@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dos circulos enlazados: el celular y la PC juntos. -->
+<!-- El Eslabon: anillo menta (celular) y papel (PC) entrelazados. El menta pasa por encima en el
+     cruce de arriba y el papel en el de abajo, con un corte de tinta en cada cruce. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -12,7 +13,31 @@
         android:pathData="M44,54m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0" />
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF"
+        android:strokeColor="#FFF2EFE8"
         android:strokeWidth="5"
         android:pathData="M64,54m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0" />
+    <!-- Cruce de arriba: corte y arco menta. -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF0B0C10"
+        android:strokeWidth="9"
+        android:pathData="M50.80,44.11A12,12 0,0 1,55.76 51.61" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7CF5C4"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M49.35,43.26A12,12 0,0 1,55.98 53.27" />
+    <!-- Cruce de abajo: corte y arco papel. -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF0B0C10"
+        android:strokeWidth="9"
+        android:pathData="M57.20,63.89A12,12 0,0 1,52.24 56.39" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF2EFE8"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M58.65,64.74A12,12 0,0 1,52.02 54.73" />
 </vector>
