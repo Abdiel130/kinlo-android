@@ -1,4 +1,158 @@
 <resources>
     <string name="app_name">Kinlo</string>
-    <string name="home_status_waiting">Esperando una PC emparejada en tu red</string>
+
+    <!-- La Isla -->
+    <string name="island_waiting">Buscando tu PC</string>
+    <string name="island_waiting_pcs">Esperando a tus PCs</string>
+    <string name="island_linking">VINCULANDO</string>
+    <string name="island_linked">Vinculado</string>
+    <string name="island_near">CERCA</string>
+
+    <!-- Vincular una PC -->
+    <string name="pairing_eyebrow">Vincular una PC</string>
+    <string name="pairing_title">Apunta a tu</string>
+    <string name="pairing_accent">computadora.</string>
+    <string name="pairing_body">Abre Kinlo en tu PC y apunta la cámara al código que aparece. Se vinculan solos: sin cuentas, sin contraseñas y sin salir de tu red.</string>
+    <string name="pairing_phase_scanning">Buscando el código</string>
+    <string name="pairing_phase_linking">Código encontrado · vinculando</string>
+    <string name="pairing_phase_linked">Vinculado</string>
+    <string name="pairing_camera_hint">Toca para usar la cámara</string>
+    <string name="pairing_miss_invalid">Ese código no es de Kinlo</string>
+    <string name="pairing_miss_not_found">La PC no apareció · ¿misma red?</string>
+    <string name="pairing_miss_bad_proof">No se pudo verificar · escanea otra vez</string>
+    <string name="pairing_back">Mis PCs</string>
+
+    <!-- Datos técnicos -->
+    <string name="fact_device">%1$s · %2$s</string>
+    <string name="fact_local_only">Solo red local</string>
+    <string name="platform_linux">Linux</string>
+    <string name="platform_windows">Windows</string>
+    <string name="platform_android">Android</string>
+
+    <!-- Pantalla principal: las PCs -->
+    <string name="home_eyebrow">Tus PCs</string>
+    <string name="home_title">Esperando a</string>
+    <string name="home_accent">tus PCs.</string>
+    <string name="home_title_connected">Conectado a</string>
+    <plurals name="home_accent_connected">
+        <item quantity="one">una PC.</item>
+        <item quantity="many">%d PCs.</item>
+        <item quantity="other">%d PCs.</item>
+    </plurals>
+    <string name="home_server_listening_on">Escuchando en %1$s</string>
+    <string name="home_server_listening">Escuchando en este Wi-Fi</string>
+    <string name="home_server_no_wifi">Sin Wi-Fi · conéctate a tu red</string>
+    <string name="home_server_not_allowed">Ninguna PC tiene permitida esta red</string>
+    <string name="home_server_failed">No se pudo abrir el enlace</string>
+    <string name="home_server_idle">En pausa</string>
+    <string name="home_add_pc">Agregar PC</string>
+
+    <!-- Requisitos del celular -->
+    <string name="requirements_eyebrow">Falta para el enlace completo</string>
+    <string name="requirement_location">Nombre del Wi-Fi</string>
+    <string name="requirement_location_body">Android solo dice en qué red estás con el permiso de ubicación. Kinlo no ubica nada.</string>
+    <string name="requirement_background">Ubicación todo el tiempo</string>
+    <string name="requirement_background_body">Para reconocer tu red con la app cerrada. Elige «Permitir todo el tiempo».</string>
+    <string name="requirement_location_off">Ubicación apagada</string>
+    <string name="requirement_location_off_body">Sin ella Android oculta el nombre del Wi-Fi.</string>
+    <string name="requirement_notifications">Aviso del enlace</string>
+    <string name="requirement_notifications_body">Muestra en la barra con qué PCs estás conectado.</string>
+    <string name="requirement_bluetooth">Presencia por Bluetooth</string>
+    <string name="requirement_bluetooth_body">Opcional. La PC sabe que estás cerca y se bloquea cuando te alejas.</string>
+    <string name="requirement_bluetooth_off">Bluetooth apagado</string>
+    <string name="requirement_bluetooth_off_body">Opcional. Enciéndelo para la presencia.</string>
+    <string name="requirement_allow">Permitir</string>
+    <string name="requirement_open_settings">Ajustes</string>
+    <string name="requirement_turn_on">Encender</string>
+
+    <!-- Cada PC -->
+    <string name="pc_connected">Conectada</string>
+    <string name="pc_waiting">Esperando</string>
+    <string name="pc_needs_qr">Pide su código</string>
+    <string name="pc_network_not_allowed">Otra red</string>
+    <string name="pc_auto_reconnect">Reconectar sola</string>
+    <string name="pc_auto_reconnect_on">En sus redes permitidas se conecta sin volver a escanear.</string>
+    <string name="pc_auto_reconnect_off">Cada sesión pide escanear el código de esta PC.</string>
+    <string name="pc_networks">Redes permitidas</string>
+    <string name="pc_networks_empty">Ninguna todavía: agrega la red donde está esta PC.</string>
+    <string name="pc_networks_unknown">No se puede leer el nombre de este Wi-Fi.</string>
+    <string name="pc_allow_network">Permitir %1$s</string>
+    <string name="pc_network_pinned">Punto fijo</string>
+    <string name="pc_network_any">Cualquier punto</string>
+    <string name="pc_network_pin">Fijar</string>
+    <string name="pc_network_unpin">Soltar</string>
+    <string name="pc_network_remove">Quitar red</string>
+    <string name="pc_scan_code">Escanear su código</string>
+    <string name="pc_forget">Olvidar esta PC</string>
+    <string name="pc_forget_confirm">Toca de nuevo para olvidar</string>
+
+    <!-- Presencia por Bluetooth -->
+    <string name="beacon_on">Presencia activa</string>
+    <string name="beacon_idle">Presencia en pausa</string>
+    <string name="beacon_no_permission">Presencia sin permiso</string>
+    <string name="beacon_off">Bluetooth apagado</string>
+    <string name="beacon_unsupported">Sin presencia</string>
+
+    <!-- Notificación del servicio -->
+    <string name="notification_channel">Enlace con tus PCs</string>
+    <string name="notification_connected">Conectado a %1$s</string>
+    <string name="notification_waiting">Esperando a tus PCs</string>
+    <string name="notification_no_wifi">Sin Wi-Fi</string>
+    <string name="notification_network_not_allowed">Esta red no está permitida para tus PCs</string>
+    <string name="notification_failed">No se pudo abrir el enlace</string>
+
+    <!-- Acerca de -->
+    <string name="about_open">Acerca de Kinlo</string>
+    <string name="about_close">Cerrar Acerca de</string>
+    <string name="about_version">Versión %1$s · protocolo %2$d</string>
+    <string name="about_title">Siempre</string>
+    <string name="about_accent">cerca.</string>
+    <string name="about_body">Kinlo une tu celular con tus PCs para que los uses juntos. Funciona solo en tu red local y solo mientras tu celular está cerca.</string>
+    <string name="about_principle_local">Sin servidores, cuentas ni nube: todo pasa en tu red.</string>
+    <string name="about_principle_near">Si te alejas de tu PC, la sesión se cierra sola.</string>
+    <string name="about_principle_keys">La llave de este celular nunca sale de él.</string>
+    <string name="about_legal">© 2026 Abdiel Chávez. Kinlo es software libre: puedes usarlo, estudiarlo, compartirlo y modificarlo bajo la licencia GPL-3.0. Se ofrece tal cual, sin ninguna garantía.</string>
+    <string name="about_author">Abdiel Chávez</string>
+    <string name="about_repository_url" translatable="false">https://github.com/Abdiel130/kinlo-android</string>
+    <string name="about_license">Licencia</string>
+    <string name="about_source">Código fuente</string>
+    <string name="about_tab_phone">Celular</string>
+    <string name="about_tab_credits">Créditos</string>
+    <string name="about_tab_licenses">Licencias</string>
+    <string name="about_fact_device">Equipo</string>
+    <string name="about_fact_android">Sistema</string>
+    <string name="about_fact_android_value">Android %1$s · API %2$d</string>
+    <string name="about_fact_version">Versión</string>
+    <string name="about_fact_version_value">Kinlo %1$s</string>
+    <string name="about_fact_protocol">Protocolo</string>
+    <string name="about_fact_protocol_value">Versión %1$d · TLS 1.3</string>
+    <string name="about_fact_pcs">PCs vinculadas</string>
+    <string name="about_fact_network">Wi-Fi</string>
+    <string name="about_fact_network_unknown">Sin nombre o sin Wi-Fi</string>
+    <string name="about_fact_fingerprint">Huella de este celular</string>
+    <string name="about_fingerprint_hint">Así reconocen tus PCs a este celular. Si alguna vez cambia, tendrás que vincularlas de nuevo.</string>
+    <string name="about_copy">Copiar datos</string>
+    <string name="about_copied">Copiado</string>
+    <string name="about_diagnostics">Kinlo %1$s · protocolo %2$d\nAndroid %3$s (API %4$d) · %5$s\nPCs vinculadas: %6$d</string>
+    <string name="about_credits_intro">Kinlo existe gracias al trabajo abierto de mucha gente. Esto es lo que más se nota:</string>
+    <string name="about_credit_kotlin">El lenguaje de toda la app.</string>
+    <string name="about_credit_compose">Dibuja cada pantalla y cada animación.</string>
+    <string name="about_credit_camerax">La cámara que lee el código de tu PC.</string>
+    <string name="about_credit_zxing">Entiende el código QR.</string>
+    <string name="about_credit_kotlinx">Hace varias cosas a la vez y habla el protocolo.</string>
+    <string name="about_credit_geist">La letra de toda la interfaz. De Vercel.</string>
+    <string name="about_credit_instrument">La cursiva de cada pantalla. De Instrument.</string>
+    <string name="about_credits_more">En total viajan %1$d componentes de código abierto dentro de Kinlo. Gracias a todas las personas que los hacen y los cuidan.</string>
+    <string name="about_see_all">Ver todos</string>
+    <string name="about_search_hint">Buscar</string>
+    <string name="about_count">%1$d de %2$d</string>
+    <string name="about_no_match">Nada coincide con tu búsqueda.</string>
+    <string name="about_own_row">La licencia de Kinlo</string>
+    <string name="about_back_all">Todas</string>
+    <string name="about_project">Proyecto</string>
+    <string name="about_by">Por %1$s</string>
+    <string name="about_kind_library">Biblioteca</string>
+    <string name="about_kind_font">Fuente</string>
+    <string name="about_kind_app">Esta app</string>
+    <string name="about_version_short">v%1$s</string>
 </resources>

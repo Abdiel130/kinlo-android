@@ -1,16 +1,39 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Gradle
+.gradle/
+build/
+.kotlin/
+
+# Configuración local (ruta del SDK, claves)
 local.properties
-.kotlin
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+captures/
+.navigation/
+
+# Compilación nativa (NDK / CMake)
+.externalNativeBuild/
+.cxx/
+
+# Artefactos generados
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+output-metadata.json
+
+# Firma: nunca subir keystores
+*.jks
+*.keystore
+
+# Logs y reportes
+*.log
+*.hprof
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

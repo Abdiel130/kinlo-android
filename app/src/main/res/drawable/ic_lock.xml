@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Candado, trazo de 1.6 con extremos redondeados (familia de íconos de Kinlo). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M7.6,10.4h8.8a2.8,2.8 0,0 1,2.8 2.8v4.4a2.8,2.8 0,0 1,-2.8 2.8h-8.8a2.8,2.8 0,0 1,-2.8 -2.8v-4.4a2.8,2.8 0,0 1,2.8 -2.8zM8.2,10.4V7.8a3.8,3.8 0,0 1,7.6 0v2.6M12,14.6v1.8" />
+</vector>

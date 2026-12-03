@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Kinlo" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- El fondo de la ventana ya es el de Kinlo: al abrir no hay un destello de otro color. -->
+    <style name="Theme.Kinlo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
+    </style>
 </resources>

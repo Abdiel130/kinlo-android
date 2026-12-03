@@ -7,6 +7,62 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
+Kinlo ya vincula tu celular con tus PCs de verdad. Apuntas la cámara al
+código que muestra la PC y quedan unidos, sin cuentas, sin contraseñas y sin
+salir de tu red. La app estrena la identidad visual «Latido», que también
+usa escritorio. Una pantalla nueva muestra tus PCs y cómo está cada una. El
+enlace sigue vivo en segundo plano y vuelve solo después de reiniciar. Y una
+pantalla «Acerca de» cuenta qué es Kinlo y da crédito a todo lo que usa.
+
+### Added
+- **Vincular con un código**: la cámara lee el código de la PC y los dos
+  equipos se presentan y se verifican de forma cifrada. Si el código no es
+  de Kinlo, si la PC no aparece o si la verificación falla, la app te dice
+  qué pasó y sigue buscando. El visor conserva su tamaño en cualquier
+  pantalla y sus indicaciones nunca tapan las esquinas del código.
+- **Tus PCs en una pantalla**: ves cuáles están conectadas, cuáles esperan y
+  cuáles están en otra red, y puedes agregar más PCs cuando quieras. Los
+  datos de abajo se acomodan en varias líneas si no caben, sin deformarse.
+- **Ajustes por cada PC**: decides si cada PC se reconecta sola, en qué
+  redes Wi-Fi puede hacerlo y si solo vale un punto de acceso fijo. También
+  puedes olvidar una PC, con una confirmación para no hacerlo por error.
+- **Enlace siempre listo**: un aviso en la barra muestra con qué PCs estás
+  conectado. El enlace se mantiene con la app cerrada y vuelve a escuchar
+  solo al encender el celular o al actualizar la app.
+- **Presencia por Bluetooth**: si la activas, la PC sabe que estás cerca y
+  se puede bloquear cuando te alejas. Es opcional y nunca sirve para ubicar
+  nada.
+- **Permisos explicados**: la app enumera lo que falta para el enlace
+  completo, explica para qué sirve cada permiso y te lleva directo a
+  concederlo o a encender lo que esté apagado.
+- **Pantalla «Acerca de»**: se abre desde el botón junto a la Isla con la
+  misma expansión que el resto de la app, y el botón Atrás la cierra. Cuenta
+  qué es Kinlo y sus principios, y trae tres pestañas:
+  - **Celular**: el equipo, la versión de Android, la de Kinlo, el
+    protocolo, tus PCs, tu Wi-Fi y la huella con la que te reconocen tus
+    PCs, con un botón para copiar los datos al reportar un problema.
+  - **Créditos**: Kotlin, Compose, CameraX, ZXing, kotlinx y las fuentes,
+    con lo que aporta cada uno.
+  - **Licencias**: un buscador con la licencia y el texto completo de cada
+    biblioteca y fuente que viaja dentro de la app.
+- **Avisos legales completos**: el copyright, que Kinlo se ofrece sin
+  garantía, el texto íntegro de la GPL v3 y el enlace al código fuente están
+  siempre a la mano, como pide la licencia.
+
+### Changed
+- **Identidad visual «Latido»**: colores, tipografías, íconos y animaciones
+  propios en claro y oscuro, con una Isla arriba que muestra el estado del
+  enlace en todo momento. El ícono de la app también se renovó y ya se
+  adapta a los íconos temáticos de Android.
+- **Sin destello al abrir**: la app abre directo con su color de fondo, sin
+  mostrar antes un color ajeno.
+- **Spotify como control remoto**: el plan de la música queda acotado a lo
+  que hace Spotify en el auto: reproducir, elegir playlist, la cola, la
+  búsqueda y «me gusta». Crear y editar playlists se queda en la app de
+  Spotify.
+
 ## [0.0.2] - 2026-12-02
 
 Kinlo para Android ahora llega a muchos más celulares: la versión mínima baja
