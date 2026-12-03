@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Kinlo</string>
+    <string name="home_status_waiting">Esperando una PC emparejada en tu red</string>
+</resources>

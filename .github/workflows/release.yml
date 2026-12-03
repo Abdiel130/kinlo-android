@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: El tag coincide con la versión
+        run: |
+          want="v$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts)"
+          if [ "$GITHUB_REF_NAME" != "$want" ]; then
+            echo "El tag $GITHUB_REF_NAME no coincide con versionName ($want). Usa ./up-version.sh." >&2
+            exit 1
+          fi
+          grep -q "^## \[${want#v}\]" CHANGELOG.md || { echo "CHANGELOG.md no tiene la sección [${want#v}]." >&2; exit 1; }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      # Antes de publicar, el mismo control de calidad que CI: si falla, no hay release.
+      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+      # Las versiones 0.x no son estables: se compilan y prueban, pero no se
+      # firman ni se publican.
+      # La llave de firma vive solo en los secretos del repo (ver CONTRIBUTING.md).
+      - name: Firmar el APK
+        if: ${{ !startsWith(github.ref_name, 'v0.') }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Falta el secreto ANDROID_KEYSTORE_BASE64: no se puede firmar el APK." >&2
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/kinlo.jks"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" sign --ks "$RUNNER_TEMP/kinlo.jks" \
+            --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out "kinlo-${GITHUB_REF_NAME}.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apksigner" verify "kinlo-${GITHUB_REF_NAME}.apk"
+          rm -f "$RUNNER_TEMP/kinlo.jks"
+          sha256sum "kinlo-${GITHUB_REF_NAME}.apk" > checksums.txt
+      - name: Notas desde CHANGELOG.md
+        if: ${{ !startsWith(github.ref_name, 'v0.') }}
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+      - name: Publicar
+        if: ${{ !startsWith(github.ref_name, 'v0.') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Kinlo Android $GITHUB_REF_NAME" \
+            --notes-file notes.md --verify-tag "kinlo-${GITHUB_REF_NAME}.apk" checksums.txt
