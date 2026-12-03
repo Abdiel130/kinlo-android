@@ -9,7 +9,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-// minSdk 34 garantiza Material You, asi que el esquema sale siempre del fondo de pantalla.
+// minSdk 31 (Android 12) garantiza Material You, asi que el esquema sale siempre del fondo de
+// pantalla.
 @Composable
 fun KinloTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

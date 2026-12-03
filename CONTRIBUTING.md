@@ -70,6 +70,9 @@ permite distribuirlo también bajo otras licencias.
 2. Tag `vX.Y.Z` y push del tag: el workflow *Release* prueba, compila, firma el
    APK y crea el release con las notas del CHANGELOG.
 
+Las versiones `0.x` todavía no son estables: el workflow las prueba y compila,
+pero no firma ni publica nada. El release se crea a partir de la `1.0.0`.
+
 La firma usa estos secretos del repositorio (*Settings › Secrets and variables
 › Actions*); la llave nunca se sube al código:
 
