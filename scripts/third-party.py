@@ -34,6 +34,9 @@ REPOSITORIES = [
 ]
 # Lo que decide si el listado sigue al día: dónde se declaran las dependencias.
 INPUTS = ["gradle/libs.versions.toml", "app/build.gradle.kts"]
+# La versión propia de la app no cambia a los terceros: subirla con up-version.sh no debe
+# obligar a regenerar el listado. ThirdPartyListingTest quita lo mismo.
+OWN_VERSION = re.compile(r"(?m)^([ \t]*version(?:Code|Name)[ \t]*=[ \t]*).*$")
 MAX_PARENTS = 6
 
 # Cómo escriben los POM cada licencia, a su identificador SPDX.
@@ -200,7 +203,8 @@ def main() -> int:
     components.sort(key=lambda c: c["name"].lower())
     digest = hashlib.sha256()
     for name in INPUTS:
-        digest.update((ROOT / name).read_bytes())
+        text = (ROOT / name).read_bytes().decode("utf-8")
+        digest.update(OWN_VERSION.sub(r"\g<1>", text).encode("utf-8"))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
         "inputs_sha256": digest.hexdigest(),

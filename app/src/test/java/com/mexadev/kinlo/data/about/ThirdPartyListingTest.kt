@@ -20,13 +20,24 @@ class ThirdPartyListingTest {
     fun listingMatchesTheDeclaredDependencies() {
         val digest = MessageDigest.getInstance("SHA-256")
         listOf("../gradle/libs.versions.toml", "build.gradle.kts").forEach {
-            digest.update(File(module, it).readBytes())
+            digest.update(withoutOwnVersion(File(module, it).readText()).toByteArray())
         }
         val hex = digest.digest().joinToString("") { "%02x".format(it) }
         assertEquals(
             "Las dependencias cambiaron: corre python3 scripts/third-party.py",
             hex,
             listing.inputsSha256,
+        )
+    }
+
+    @Test
+    fun versionBumpKeepsTheListingValid() {
+        val gradle = "android {\n    versionCode = 3\n    versionName = \"0.1.0\"\n}\n"
+        val bumped = gradle.replace("3", "4").replace("0.1.0", "0.1.1")
+        assertEquals(withoutOwnVersion(gradle), withoutOwnVersion(bumped))
+        assertEquals(
+            "android {\n    versionCode = \n    versionName = \n}\n",
+            withoutOwnVersion(gradle),
         )
     }
 
@@ -44,5 +55,14 @@ class ThirdPartyListingTest {
         assertTrue(names.containsAll(listOf("Geist", "Geist Mono", "Instrument Serif")))
         assertTrue(names.any { it.startsWith("androidx.compose") })
         assertTrue(listing.ownLicense.contains("GNU GENERAL PUBLIC LICENSE"))
+    }
+
+    // La versión propia de la app no cambia a los terceros, igual que en scripts/third-party.py:
+    // subirla con up-version.sh no debe romper esta prueba.
+    private fun withoutOwnVersion(text: String): String =
+        OWN_VERSION.replace(text) { it.groupValues[1] }
+
+    private companion object {
+        val OWN_VERSION = Regex("""(?m)^([ \t]*version(?:Code|Name)[ \t]*=[ \t]*).*$""")
     }
 }
