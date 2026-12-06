@@ -17,8 +17,8 @@ android {
         // Android 12: trae los permisos nuevos de Bluetooth que Kinlo usa para avisar que estás cerca.
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.0"
+        versionCode = 4
+        versionName = "0.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

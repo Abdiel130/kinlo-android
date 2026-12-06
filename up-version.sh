@@ -27,6 +27,10 @@
 #
 # Es todo o nada: primero calcula el contenido nuevo de TODOS los archivos y
 # solo si ninguno falla los escribe.
+#
+# Al terminar corre las mismas revisiones que CI (CHECK_COMMAND). Si fallan,
+# la versión ya quedó aplicada: corrige o deshazla con --rollback antes de
+# hacer commit o tag.
 # =============================================================================
 set -euo pipefail
 
@@ -46,6 +50,9 @@ INCREMENTS = [
     ("app/build.gradle.kts", r"(versionCode\s*=\s*)(\d+)(\b)"),
 ]
 EOF
+
+# Las mismas revisiones que corre CI; se lanzan al final para no liberar nada roto.
+CHECK_COMMAND=(./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug)
 
 run_python() {
   PROJECT_CONFIG="$PROJECT_CONFIG" python3 - "$ROOT_DIR" "$@" << 'PYEOF'
@@ -321,4 +328,15 @@ echo "🚀 Subiendo a la versión $NEW_VERSION..."
 run_python apply "$NEW_VERSION"
 echo ""
 echo "✨ Versión $NEW_VERSION aplicada en todos los archivos."
+echo ""
+echo "🔎 Corriendo las mismas revisiones que CI: ${CHECK_COMMAND[*]}"
+if ! (cd "$ROOT_DIR" && "${CHECK_COMMAND[@]}"); then
+  echo "" >&2
+  echo "❌ Las revisiones fallaron con la versión $NEW_VERSION." >&2
+  echo "   No hagas commit ni tag: corrige y vuelve a correrlas, o deshaz la" >&2
+  echo "   versión con ./up-version.sh --rollback." >&2
+  exit 1
+fi
+echo ""
+echo "✅ Revisiones en orden con la versión $NEW_VERSION."
 echo "💡 Revisa los cambios con 'git diff' antes de hacer commit."

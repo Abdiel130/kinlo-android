@@ -79,11 +79,12 @@ una utilidad paralela a uno que ya existe es un error de revisión, no una prefe
 ## 6. Antes de dar algo por terminado
 
 ```bash
-./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-Ambos deben pasar sin advertencias nuevas del compilador.
+Es lo mismo que corre CI en cada PR: si aquí pasa, en el PR también. Debe pasar sin
+advertencias nuevas del compilador. `./up-version.sh` cambia `versionName` y `versionCode`, y al
+terminar vuelve a correr estas revisiones: no se hace commit ni tag si fallan.
 
 ---
 
