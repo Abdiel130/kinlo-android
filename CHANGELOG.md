@@ -7,6 +7,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-06
+
+Publicar una versión de la app vuelve a compilar, probar y revisar con lint
+justo después de subir el número, igual que CI. Así una versión nueva no
+sale con fallas que solo se descubrirían en GitHub.
+
+### Changed
+- **Versiones revisadas antes de publicarse**: al subir la versión se
+  compila la app, se corren sus pruebas y se pasa lint, lo mismo que CI. Si
+  algo falla, avisa que no se haga commit ni tag y sugiere deshacer la
+  versión.
+
 ## [0.1.0] - 2026-12-02
 
 Kinlo ya vincula tu celular con tus PCs de verdad. Apuntas la cámara al

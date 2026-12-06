@@ -5,7 +5,7 @@ Android y tus PCs con Windows o Linux. Aquí viven la conexión con Spotify, el
 servidor cifrado al que se conectan las PCs y el anuncio Bluetooth que les
 demuestra que estás cerca.
 
-Versión actual: **0.1.0**
+Versión actual: **0.1.1**
 
 > Estado: esqueleto inicial. El roadmap, la arquitectura y el protocolo viven en
 > [`kinlo-desktop`](https://github.com/Abdiel130/kinlo-desktop).
