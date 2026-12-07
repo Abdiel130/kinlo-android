@@ -189,7 +189,11 @@ private fun RequirementsCard(requirements: RequirementsState) {
         Column(verticalArrangement = Arrangement.spacedBy(KinloSpacing.s4)) {
             Label(stringResource(R.string.requirements_eyebrow), color = Kinlo.colors.coral)
             requirements.missing.forEach { requirement ->
-                RequirementRow(requirement) { requirements.fix(requirement) }
+                RequirementRow(
+                    requirement,
+                    onFix = { requirements.fix(requirement) },
+                    onFixElsewhere = { requirements.fixElsewhere(requirement) },
+                )
             }
         }
     }
@@ -200,6 +204,8 @@ private class RequirementText(
     @param:StringRes val title: Int,
     @param:StringRes val body: Int,
     @param:StringRes val action: Int,
+    // Segunda salida, si Android puede interponerse.
+    @param:StringRes val elsewhere: Int? = null,
 )
 
 private fun textOf(requirement: Requirement) = when (requirement) {
@@ -239,10 +245,33 @@ private fun textOf(requirement: Requirement) = when (requirement) {
         R.string.requirement_bluetooth_off_body,
         R.string.requirement_turn_on,
     )
+    Requirement.NOTIFICATION_ACCESS -> RequirementText(
+        R.drawable.ic_bell,
+        R.string.requirement_notification_access,
+        R.string.requirement_notification_access_body,
+        R.string.requirement_allow,
+        R.string.requirement_app_info,
+    )
+    Requirement.CONTACTS -> RequirementText(
+        R.drawable.ic_person,
+        R.string.requirement_contacts,
+        R.string.requirement_contacts_body,
+        R.string.requirement_allow,
+    )
+    Requirement.SMS -> RequirementText(
+        R.drawable.ic_message,
+        R.string.requirement_sms,
+        R.string.requirement_sms_body,
+        R.string.requirement_allow,
+    )
 }
 
 @Composable
-private fun RequirementRow(requirement: Requirement, onFix: () -> Unit) {
+private fun RequirementRow(
+    requirement: Requirement,
+    onFix: () -> Unit,
+    onFixElsewhere: () -> Unit,
+) {
     val text = textOf(requirement)
     Row(
         horizontalArrangement = Arrangement.spacedBy(KinloSpacing.s3),
@@ -253,7 +282,13 @@ private fun RequirementRow(requirement: Requirement, onFix: () -> Unit) {
             Text(stringResource(text.title), style = Kinlo.type.small, color = Kinlo.colors.textHi)
             Text(stringResource(text.body), style = Kinlo.type.small, color = Kinlo.colors.textLo)
         }
-        Pill(stringResource(text.action), onClick = onFix)
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(KinloSpacing.s2),
+        ) {
+            Pill(stringResource(text.action), onClick = onFix)
+            text.elsewhere?.let { Pill(stringResource(it), onClick = onFixElsewhere) }
+        }
     }
 }
 

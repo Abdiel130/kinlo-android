@@ -64,6 +64,13 @@
     <string name="requirement_allow">Permitir</string>
     <string name="requirement_open_settings">Ajustes</string>
     <string name="requirement_turn_on">Encender</string>
+    <string name="requirement_notification_access">Notificaciones en tu PC</string>
+    <string name="requirement_notification_access_body">Para verlas y responderlas desde la PC. Si Android dice «Ajuste restringido», abre la info de Kinlo, toca ⋮ y «Permitir ajustes restringidos».</string>
+    <string name="requirement_contacts">Contactos</string>
+    <string name="requirement_contacts_body">Para elegir a quién escribirle desde la PC. Nada sale de tu red.</string>
+    <string name="requirement_sms">Enviar SMS</string>
+    <string name="requirement_sms_body">Para que los mensajes que escribes en la PC salgan desde tu número.</string>
+    <string name="requirement_app_info">Info de Kinlo</string>
 
     <!-- Cada PC -->
     <string name="pc_connected">Conectada</string>
@@ -100,6 +107,9 @@
     <string name="notification_no_wifi">Sin Wi-Fi</string>
     <string name="notification_network_not_allowed">Esta red no está permitida para tus PCs</string>
     <string name="notification_failed">No se pudo abrir el enlace</string>
+    <string name="compose_channel">Mensajes desde tu PC</string>
+    <string name="compose_ready_title">Tu mensaje para %1$s está listo</string>
+    <string name="compose_ready_body">Toca para abrir el chat y enviarlo.</string>
 
     <!-- Acerca de -->
     <string name="about_open">Acerca de Kinlo</string>

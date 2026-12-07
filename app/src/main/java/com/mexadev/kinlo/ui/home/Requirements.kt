@@ -3,6 +3,7 @@
 package com.mexadev.kinlo.ui.home
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mexadev.kinlo.domain.link.BeaconState
@@ -37,12 +39,24 @@ enum class Requirement {
     // Para ver el estado del enlace en la barra de notificaciones.
     NOTIFICATIONS,
 
+    // Opcional: las notificaciones del celular en la PC, con respuesta.
+    NOTIFICATION_ACCESS,
+
+    // Opcional: escribirle a un contacto desde la PC.
+    CONTACTS,
+    SMS,
+
     // Opcional: la PC sabe que el celular está cerca.
     BLUETOOTH,
     BLUETOOTH_OFF,
 }
 
-class RequirementsState(val missing: List<Requirement>, val fix: (Requirement) -> Unit)
+class RequirementsState(
+    val missing: List<Requirement>,
+    val fix: (Requirement) -> Unit,
+    // Segunda salida, para cuando Android se interpone (ajustes restringidos).
+    val fixElsewhere: (Requirement) -> Unit = {},
+)
 
 // Revisa los requisitos cada vez que la app vuelve al frente y sabe cómo pedir cada uno.
 @Composable
@@ -80,7 +94,12 @@ fun rememberRequirements(beacon: BeaconState, onChanged: () -> Unit): Requiremen
     } else {
         system
     }
-    return RequirementsState(missing) { requirement ->
+    val appInfo = {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", context.packageName, null))
+        settings.launch(intent)
+    }
+    val fix = { requirement: Requirement ->
         when (requirement) {
             Requirement.LOCATION -> permissions.launch(
                 arrayOf(
@@ -98,9 +117,23 @@ fun rememberRequirements(beacon: BeaconState, onChanged: () -> Unit): Requiremen
                 permissions.launch(arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE))
             Requirement.BLUETOOTH_OFF ->
                 settings.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            // Directo al interruptor de Kinlo, sin buscarlo en la lista.
+            Requirement.NOTIFICATION_ACCESS -> settings.launch(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                    Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    ComponentName(context, LISTENER).flattenToString(),
+                ),
+            )
+            Requirement.CONTACTS ->
+                permissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+            Requirement.SMS -> permissions.launch(arrayOf(Manifest.permission.SEND_SMS))
         }
     }
+    return RequirementsState(missing, fix) { appInfo() }
 }
+
+// El lector de notificaciones, por nombre: la UI no conoce la capa de datos.
+private const val LISTENER = "com.mexadev.kinlo.data.hub.android.KinloNotificationListener"
 
 private fun requestNotifications(context: Context, launch: (Array<String>) -> Unit) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -128,5 +161,11 @@ private fun systemMissing(context: Context): List<Requirement> {
         if (location?.isLocationEnabled == false) add(Requirement.LOCATION_OFF)
         if (!notifications) add(Requirement.NOTIFICATIONS)
         if (!granted(Manifest.permission.BLUETOOTH_ADVERTISE)) add(Requirement.BLUETOOTH)
+        val listeners = NotificationManagerCompat.getEnabledListenerPackages(context)
+        if (context.packageName !in listeners) add(Requirement.NOTIFICATION_ACCESS)
+        if (!granted(Manifest.permission.READ_CONTACTS)) add(Requirement.CONTACTS)
+        val sms = context.packageManager
+            .hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+        if (sms && !granted(Manifest.permission.SEND_SMS)) add(Requirement.SMS)
     }
 }

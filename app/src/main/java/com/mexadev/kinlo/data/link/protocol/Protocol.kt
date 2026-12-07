@@ -28,6 +28,7 @@ object Protocol {
     // Cambios de un mismo tema más seguidos que esto se agrupan y se manda solo el último.
     const val COALESCE_MILLIS = 250L
     const val TOPIC_BATTERY = "battery"
+    const val TOPIC_NOTIF = "notif"
 }
 
 object Types {
@@ -42,6 +43,14 @@ object Types {
     const val PAIR_REVOKE = "pair.revoke"
     const val PRESENCE_STATE = "presence.state"
     const val BATTERY_STATE = "battery.state"
+    const val NOTIF_STATE = "notif.state"
+    const val NOTIF_POSTED = "notif.posted"
+    const val NOTIF_REMOVED = "notif.removed"
+    const val NOTIF_APP = "notif.app"
+    const val NOTIF_DISMISS = "notif.dismiss"
+    const val NOTIF_REPLY = "notif.reply"
+    const val CONTACTS_LIST = "contacts.list"
+    const val MSG_SEND = "msg.send"
 }
 
 object Reasons {
@@ -59,6 +68,12 @@ object Reasons {
 object Errors {
     const val UNKNOWN_TYPE = "unknown_type"
     const val BAD_PROOF = "bad_proof"
+    const val BAD_REQUEST = "bad_request"
+    const val NO_ACCESS = "no_access"
+    const val NOT_FOUND = "not_found"
+    const val CANNOT_REPLY = "cannot_reply"
+    const val UNAVAILABLE = "unavailable"
+    const val FAILED = "failed"
 }
 
 val ProtocolJson = Json {
@@ -110,6 +125,97 @@ data class ProofBody(val proof: String)
 
 @Serializable
 data class BatteryBody(val percent: Int, val charging: Boolean)
+
+// ── Notificaciones ─────────────────────────────────────────────────────────────────────────
+
+@Serializable
+data class NotifMessageBody(
+    val sender: String,
+    val text: String,
+    val ageMs: Long,
+    val me: Boolean = false,
+)
+
+@Serializable
+data class NotifItemBody(
+    val key: String,
+    val app: String,
+    val title: String,
+    val text: String,
+    val ageMs: Long,
+    val conversation: Boolean = false,
+    val canReply: Boolean = false,
+    val avatar: String? = null,
+    val messages: List<NotifMessageBody> = emptyList(),
+)
+
+@Serializable
+data class NotifAppBody(
+    val app: String,
+    val name: String,
+    val icon: String? = null,
+    val tint: String? = null,
+)
+
+@Serializable
+data class NotifStateBody(
+    val access: Boolean,
+    val items: List<NotifItemBody> = emptyList(),
+    val apps: List<NotifAppBody> = emptyList(),
+)
+
+@Serializable
+data class NotifPostedBody(val item: NotifItemBody, val alert: Boolean)
+
+@Serializable
+data class KeysBody(val keys: List<String>)
+
+@Serializable
+data class ReplyBody(val key: String, val text: String)
+
+// ── Mensajes ───────────────────────────────────────────────────────────────────────────────
+
+@Serializable
+data class ChannelBody(
+    val id: String,
+    val app: String,
+    val name: String,
+    val icon: String? = null,
+    val tint: String? = null,
+    val ready: Boolean = true,
+)
+
+@Serializable
+data class NumberBody(val number: String, val kind: String, val label: String? = null)
+
+@Serializable
+data class ContactBody(
+    val id: String,
+    val name: String,
+    val starred: Boolean = false,
+    val numbers: List<NumberBody>,
+    val channels: List<String> = emptyList(),
+    val direct: List<String> = emptyList(),
+)
+
+@Serializable
+data class ContactsBody(
+    val ok: Boolean = true,
+    val access: Boolean,
+    val channels: List<ChannelBody> = emptyList(),
+    val items: List<ContactBody> = emptyList(),
+)
+
+@Serializable
+data class SendBody(
+    val channel: String,
+    val to: String,
+    val text: String,
+    val name: String? = null,
+)
+
+@Serializable
+data class DeliveryBody(val ok: Boolean = true, val delivery: String)
 
 class ProtocolException(message: String) : IOException(message)
 

@@ -2,7 +2,11 @@
 // Copyright (C) 2026 Abdiel Chávez
 package com.mexadev.kinlo.data.link
 
+import com.mexadev.kinlo.data.hub.Relay
+import com.mexadev.kinlo.data.hub.failure
 import com.mexadev.kinlo.data.link.protocol.BatteryBody
+import com.mexadev.kinlo.data.link.protocol.Envelope
+import com.mexadev.kinlo.data.link.protocol.Errors
 import com.mexadev.kinlo.data.link.protocol.Hello
 import com.mexadev.kinlo.data.link.protocol.PresenceInfo
 import com.mexadev.kinlo.data.link.protocol.Protocol
@@ -13,6 +17,7 @@ import com.mexadev.kinlo.data.link.server.Admission
 import com.mexadev.kinlo.data.link.server.DiscoveryResponder
 import com.mexadev.kinlo.data.link.server.LinkLog
 import com.mexadev.kinlo.data.link.server.LinkServer
+import com.mexadev.kinlo.data.link.server.Outgoing
 import com.mexadev.kinlo.data.link.server.PhoneHost
 import com.mexadev.kinlo.data.link.store.LinkStore
 import com.mexadev.kinlo.data.link.tls.TlsIdentity
@@ -49,6 +54,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 import java.util.Base64
 
@@ -72,6 +78,8 @@ class LinkCoordinator(
     private val scope: CoroutineScope,
     private val profile: PhoneProfile,
     private val log: LinkLog,
+    // Lo que se comparte además del enlace (notificaciones, mensajes).
+    private val relays: List<Relay> = emptyList(),
 ) : LinkRepository, PairingRepository, PhoneHost {
 
     private val phoneFingerprint = identity.fingerprint
@@ -132,6 +140,9 @@ class LinkCoordinator(
             battery.state.filterNotNull().distinctUntilChanged()
                 .debounce(Protocol.COALESCE_MILLIS)
                 .collect { running?.broadcast(Types.BATTERY_STATE, bodyOf(it)) }
+        }
+        relays.forEach { relay ->
+            relay.start(scope) { build -> running?.broadcastEach(build) }
         }
         scope.launch {
             beacon.state.drop(1).distinctUntilChanged().collect { state ->
@@ -328,6 +339,33 @@ class LinkCoordinator(
 
     override fun battery(): BatteryBody? = battery.state.value
 
+    override fun topics(): List<String> =
+        listOf(Protocol.TOPIC_BATTERY) + relays.mapNotNull { it.topic }
+
+    override fun opening(memo: MutableSet<String>): List<Outgoing> =
+        relays.flatMap { it.opening(memo) }
+
+    override fun order(
+        pcFingerprint: String,
+        envelope: Envelope,
+        respond: (JsonObject) -> Unit,
+    ): Boolean {
+        val relay = relays.firstOrNull { it.handles(envelope.type) } ?: return false
+        scope.launch {
+            val body = try {
+                relay.handle(envelope.type, envelope.body)
+            } catch (error: IOException) {
+                log.log("la orden ${envelope.type} falló: ${error.message}")
+                failure(Errors.FAILED)
+            } catch (error: SecurityException) {
+                log.log("la orden ${envelope.type} no tiene permiso: ${error.message}")
+                failure(Errors.NO_ACCESS)
+            }
+            respond(body)
+        }
+        return true
+    }
+
     override fun onActivity() = beacon.refresh()
 
     override fun onSessionsChanged(connected: Set<String>) {
@@ -336,6 +374,7 @@ class LinkCoordinator(
         val closed = this.connected.value - connected
         // Antes de publicar: la sesión nueva manda la batería justo después.
         battery.setActive(connected.isNotEmpty())
+        relays.forEach { it.setActive(connected.isNotEmpty()) }
         this.connected.value = connected
         qrSessions.update { it - closed }
     }

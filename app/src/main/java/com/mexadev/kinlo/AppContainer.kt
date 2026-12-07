@@ -4,6 +4,13 @@ package com.mexadev.kinlo
 
 import android.content.Context
 import com.mexadev.kinlo.data.about.AndroidAboutRepository
+import com.mexadev.kinlo.data.hub.MessageRelay
+import com.mexadev.kinlo.data.hub.NotificationRelay
+import com.mexadev.kinlo.data.hub.android.AndroidAppCatalog
+import com.mexadev.kinlo.data.hub.android.AndroidContactsSource
+import com.mexadev.kinlo.data.hub.android.AndroidMessageSender
+import com.mexadev.kinlo.data.hub.android.AndroidNotificationSource
+import com.mexadev.kinlo.data.hub.android.ReplyHandle
 import com.mexadev.kinlo.data.link.LinkCoordinator
 import com.mexadev.kinlo.data.link.PhoneProfile
 import com.mexadev.kinlo.data.link.android.AndroidBatterySource
@@ -17,6 +24,7 @@ import com.mexadev.kinlo.data.pairing.AndroidThisDeviceProvider
 import com.mexadev.kinlo.domain.Clock
 import com.mexadev.kinlo.domain.about.AboutRepository
 import com.mexadev.kinlo.domain.link.LinkRepository
+import com.mexadev.kinlo.domain.messages.ReplyBook
 import com.mexadev.kinlo.domain.pairing.PairingRepository
 import com.mexadev.kinlo.domain.pairing.ThisDeviceProvider
 import kotlinx.coroutines.CoroutineScope
@@ -50,7 +58,21 @@ class AppContainer(private val context: Context) {
             scope = scope,
             profile = PhoneProfile(thisDevice.current().name, appVersion()),
             log = AndroidLinkLog,
+            relays = listOf(
+                NotificationRelay(notificationSource, apps, clock),
+                MessageRelay(AndroidContactsSource(context), messageSender, apps),
+            ),
         ).also { it.start() }
+    }
+
+    // Los chats que se pueden responder sin tocar el celular. Solo en memoria.
+    private val replies = ReplyBook<ReplyHandle>()
+    private val apps by lazy { AndroidAppCatalog(context) }
+    private val messageSender by lazy { AndroidMessageSender(context, replies) }
+
+    // El lector de notificaciones de Android la busca aquí al conectarse.
+    val notificationSource: AndroidNotificationSource by lazy {
+        AndroidNotificationSource(context, replies, scope)
     }
 
     val pairingRepository: PairingRepository get() = linkCoordinator
