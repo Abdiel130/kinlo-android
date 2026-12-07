@@ -72,6 +72,18 @@ interface PhoneHost {
 
     fun battery(): BatteryBody?
 
+    // Temas que el celular sincroniza, para `sys.welcome`.
+    fun topics(): List<String> = listOf(Protocol.TOPIC_BATTERY)
+
+    // Lo que una sesión recién abierta recibe después de la batería: la foto de cada tema.
+    // `memo` es de la sesión y sirve para no repetirle algo (por ejemplo, el ícono de una app).
+    fun opening(memo: MutableSet<String>): List<Outgoing> = emptyList()
+
+    // Atiende una orden de una PC sin bloquear su lectura. Falso si nadie la conoce; si no,
+    // `respond` se llama una vez con el cuerpo de `sys.result`.
+    fun order(pcFingerprint: String, envelope: Envelope, respond: (JsonObject) -> Unit): Boolean =
+        false
+
     // Llegó algo de alguna PC: el celular está despierto, buen momento para renovar el token BLE.
     fun onActivity()
 
@@ -79,6 +91,9 @@ interface PhoneHost {
 
     fun onRevokedByPc(pcFingerprint: String)
 }
+
+// Un mensaje listo para salir hacia una PC.
+class Outgoing(val type: String, val body: JsonObject)
 
 fun interface LinkLog {
     fun log(message: String)
@@ -136,6 +151,13 @@ class LinkServer(
 
     fun broadcast(type: String, body: JsonObject) = later {
         sessions.values.forEach { it.send(type, body) }
+    }
+
+    // Como `broadcast`, pero cada sesión arma lo suyo con su `memo` (lo que ya se le contó).
+    fun broadcastEach(build: (memo: MutableSet<String>) -> List<Outgoing>) = later {
+        sessions.values.forEach { session ->
+            build(session.memo).forEach { session.send(it.type, it.body) }
+        }
     }
 
     // Vuelve a presentar al celular en cada sesión: así una llave de presencia renovada o un
@@ -219,6 +241,8 @@ class LinkServer(
         sessions.put(session.pc, session)?.close(Reasons.REPLACED)
         host.onSessionsChanged(connected)
         host.battery()?.let { session.send(Types.BATTERY_STATE, bodyOf(it)) }
+        // Por la cola, igual que los avisos: así la foto y los cambios llegan en orden.
+        later { host.opening(session.memo).forEach { session.send(it.type, it.body) } }
         return true
     }
 
@@ -251,7 +275,7 @@ class LinkServer(
         autoReconnect = host.autoReconnect(pc),
         presenceKey = if (paired) host.presenceKey() else null,
         presence = PresenceInfo(host.beaconActive()),
-        topics = listOf(Protocol.TOPIC_BATTERY),
+        topics = host.topics(),
     )
 
     // La sesión: responder latidos y órdenes hasta que alguien cierre.
@@ -268,12 +292,17 @@ class LinkServer(
                     return session.close(Reasons.UNPAIRED)
                 }
                 Types.PONG, Types.RESULT -> Unit
-                else -> session.send(
-                    Types.RESULT,
-                    bodyOf(ResultBody(false, Errors.UNKNOWN_TYPE)),
-                    envelope.id,
-                )
+                else -> order(session, envelope)
             }
+        }
+    }
+
+    private fun order(session: PcSession, envelope: Envelope) {
+        val known = host.order(session.pc, envelope) { body ->
+            session.send(Types.RESULT, body, envelope.id)
+        }
+        if (!known) {
+            session.send(Types.RESULT, bodyOf(ResultBody(false, Errors.UNKNOWN_TYPE)), envelope.id)
         }
     }
 
@@ -288,6 +317,9 @@ private class PcSession(private val socket: SSLSocket, val pc: String) {
     private val output = socket.outputStream
     private val lock = Any()
     private var nextId = 0L
+
+    // Lo que ya se le contó a esta PC en la sesión (por ejemplo, qué apps conoce).
+    val memo: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     fun read(): Envelope? = Frames.read(input)
 

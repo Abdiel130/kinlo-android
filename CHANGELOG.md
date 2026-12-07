@@ -7,6 +7,31 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+Kinlo ya comparte tus notificaciones con tus PCs al instante y solo
+mientras alguna está conectada. Desde la PC puedes responder tus chats y
+escribirle a cualquiera de tus contactos por SMS, WhatsApp, Telegram o
+Signal. Los permisos nuevos se piden desde la pantalla principal, cada uno
+con una explicación de para qué sirve.
+
+### Added
+- **Tus notificaciones en tus PCs**: el celular comparte las que se pueden
+  descartar, con la foto de quien escribe y el ícono de cada app, y avisa a
+  la PC solo de lo que sonó o vibró. Lo que descartas en la PC se descarta
+  en el celular, y sin una PC conectada no se comparte nada.
+- **Responder chats desde la PC**: la respuesta sale por la propia app de
+  mensajería, como si la hubieras escrito en la notificación.
+- **Mensajes nuevos desde la PC**: la PC puede buscar en tus contactos y
+  escribirles. El SMS sale directo desde tu número. Por WhatsApp, Telegram o
+  Signal sale solo si ya hay un chat reciente con esa persona; si no, el
+  chat queda abierto con el mensaje listo y un aviso te lleva a él con un
+  toque, porque Android pide ese toque para mandar por otra app.
+- **Permisos explicados**: «Notificaciones en tu PC», «Contactos» y «Enviar
+  SMS» aparecen en la pantalla principal con para qué sirven. Si Android
+  bloquea el acceso a notificaciones por «ajuste restringido», un segundo
+  botón lleva directo a la info de Kinlo para permitirlo.
+
 ## [0.1.1] - 2026-12-06
 
 Publicar una versión de la app vuelve a compilar, probar y revisar con lint

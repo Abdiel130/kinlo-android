@@ -230,13 +230,13 @@ class LinkCoordinatorTest {
 private const val WAIT_MILLIS = 5_000L
 private const val POLL_MILLIS = 10L
 
-private suspend fun await(condition: () -> Boolean) {
+internal suspend fun await(condition: () -> Boolean) {
     withTimeout(WAIT_MILLIS) {
         while (!condition()) kotlinx.coroutines.delay(POLL_MILLIS)
     }
 }
 
-private class FakeWifi : WifiSource {
+internal class FakeWifi : WifiSource {
     private val link = MutableStateFlow<WifiLink?>(null)
     override val current: StateFlow<WifiLink?> = link
 
@@ -252,7 +252,7 @@ private class FakeWifi : WifiSource {
     override fun refresh() = Unit
 }
 
-private class FakeBattery : BatterySource {
+internal class FakeBattery : BatterySource {
     override val state = MutableStateFlow<BatteryBody?>(BatteryBody(80, false))
 
     @Volatile
@@ -263,7 +263,7 @@ private class FakeBattery : BatterySource {
     }
 }
 
-private class FakeBeacon : PresenceBeacon {
+internal class FakeBeacon : PresenceBeacon {
     override val state = MutableStateFlow(BeaconState.IDLE)
 
     override fun start(key: ByteArray) {
@@ -277,7 +277,7 @@ private class FakeBeacon : PresenceBeacon {
     override fun refresh() = Unit
 }
 
-private class FakeMulticast : MulticastGuard {
+internal class FakeMulticast : MulticastGuard {
     override fun acquire() = Unit
 
     override fun release() = Unit
