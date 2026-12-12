@@ -97,9 +97,8 @@ fun KinloApp(pairing: PairingViewModel, home: HomeViewModel, about: AboutViewMod
         actions = PcActions(
             onToggle = home::onToggle,
             onAutoReconnect = home::onAutoReconnect,
-            onAllowCurrentNetwork = home::onAllowCurrentNetwork,
-            onRemoveNetwork = home::onRemoveNetwork,
-            onPinAccessPoint = home::onPinAccessPoint,
+            onBlockCurrentNetwork = home::onBlockCurrentNetwork,
+            onUnblockNetwork = home::onUnblockNetwork,
             onForget = home::onForget,
         ),
         about = aboutState,

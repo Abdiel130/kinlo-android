@@ -7,6 +7,28 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+Ahora tus PCs se conectan solas en cualquier Wi-Fi donde estén junto con
+tu celular, sin tener que agregar cada red. Si hay una red donde no quieres
+que una PC se conecte, la bloqueas para esa PC con un toque. Ahí solo
+queda escanear su código para esa sesión.
+
+### Changed
+- **Redes bloqueadas en vez de redes permitidas**: cada PC se conecta sola
+  en cualquier Wi-Fi que compartas con ella, salvo las redes que bloquees.
+  «Bloquear» la red actual cierra en ese momento la sesión abierta ahí, y
+  desbloquearla la deja conectarse de nuevo. Las redes que tenías
+  permitidas se ignoran, así que una PC que antes solo se conectaba en
+  ciertas redes ahora se conecta en todas hasta que bloquees alguna.
+- **Bloqueos que no fallan en silencio**: si Android no deja leer el nombre
+  del Wi-Fi, una PC sin redes bloqueadas se conecta igual. Una PC con redes
+  bloqueadas no se conecta sola, porque no se sabría si es una de ellas, y
+  la pantalla explica por qué.
+
+### Removed
+- **Fijar el punto de acceso**: servía para limitar una red permitida a un
+  solo punto de acceso. Con redes bloqueadas ya no tiene sentido: bloquear
+  una red la bloquea en todos sus puntos de acceso.
+
 ## [0.2.0] - 2026-12-06
 
 Kinlo ya comparte tus notificaciones con tus PCs al instante y solo

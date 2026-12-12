@@ -4,7 +4,6 @@ package com.mexadev.kinlo.data.link
 
 import com.mexadev.kinlo.data.link.store.LinkStore
 import com.mexadev.kinlo.data.link.store.LinkStoreException
-import com.mexadev.kinlo.domain.link.AllowedNetwork
 import com.mexadev.kinlo.domain.link.PairedPc
 import com.mexadev.kinlo.domain.pairing.Platform
 import org.junit.Assert.assertArrayEquals
@@ -32,12 +31,23 @@ class LinkStoreTest {
                 "Escritorio",
                 Platform.WINDOWS,
                 autoReconnect = false,
-                allowedNetworks = listOf(AllowedNetwork("Casa", setOf("11:11:11:11:11:11"))),
+                blockedNetworks = setOf("Casa", "Café"),
             ),
             PairedPc("bb", "Laptop", Platform.LINUX),
         )
         store().savePcs(pcs)
         assertEquals(pcs, store().loadPcs())
+    }
+
+    @Test
+    fun theOldAllowListIsIgnored() {
+        File(folder.root, "pcs.json").writeText(
+            """[{"fingerprint":"aa","name":"Escritorio","platform":"LINUX",""" +
+                """"allowedNetworks":[{"ssid":"Casa","bssids":["11:11:11:11:11:11"]}]}]""",
+        )
+        val pc = store().loadPcs().single()
+        assertTrue(pc.blockedNetworks.isEmpty())
+        assertTrue(pc.autoReconnect)
     }
 
     @Test

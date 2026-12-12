@@ -13,7 +13,6 @@ import com.mexadev.kinlo.data.link.protocol.bodyOf
 import com.mexadev.kinlo.data.link.server.Admission
 import com.mexadev.kinlo.data.link.store.LinkStore
 import com.mexadev.kinlo.domain.Clock
-import com.mexadev.kinlo.domain.link.AllowedNetwork
 import com.mexadev.kinlo.domain.link.BeaconState
 import com.mexadev.kinlo.domain.link.Hex
 import com.mexadev.kinlo.domain.link.PairedPc
@@ -82,23 +81,23 @@ class LinkCoordinatorTest {
         ).also { it.start() }
     }
 
-    private fun known(autoReconnect: Boolean = true, vararg networks: String) = PairedPc(
+    private fun known(autoReconnect: Boolean = true, vararg blocked: String) = PairedPc(
         fingerprint = pc.fingerprint,
         name = "Escritorio",
         platform = Platform.LINUX,
         autoReconnect = autoReconnect,
-        allowedNetworks = networks.map { AllowedNetwork(it) },
+        blockedNetworks = blocked.toSet(),
     )
 
     private fun code() = "KINLO:1:${base32(Hex.decode(pc.fingerprint) ?: ByteArray(0))}:" +
         base32(secret)
 
     @Test
-    fun theServerOnlyListensWhereSomePcIsAllowed() = runBlocking {
-        val link = coordinator(known(networks = arrayOf("Casa")))
+    fun theServerListensEverywhereExceptBlockedNetworks() = runBlocking {
+        val link = coordinator(known(blocked = arrayOf("Café")))
         await { link.serverState() == ServerState.NoWifi }
         wifi.join(cafe)
-        await { link.serverState() == ServerState.NoAllowedNetwork }
+        await { link.serverState() == ServerState.NetworkBlocked }
         assertEquals(BeaconState.IDLE, beacon.state.value)
         wifi.join(home)
         await { link.serverState() is ServerState.Listening }
@@ -109,7 +108,7 @@ class LinkCoordinatorTest {
 
     @Test
     fun eachPcIsAdmittedByItsOwnSettings() = runBlocking {
-        val link = coordinator(known(networks = arrayOf("Casa")))
+        val link = coordinator(known(blocked = arrayOf("Café")))
         wifi.join(home)
         assertEquals(Admission.Session, link.admission(pc.fingerprint))
         wifi.join(cafe)
@@ -121,7 +120,7 @@ class LinkCoordinatorTest {
     }
 
     @Test
-    fun scanningPairsAndAllowsTheCurrentNetwork() = runBlocking {
+    fun scanningPairsWithoutBlockingAnyNetwork() = runBlocking {
         val link = coordinator()
         wifi.join(home)
         await { link.serverState() == ServerState.NoPcs }
@@ -148,7 +147,7 @@ class LinkCoordinatorTest {
         }
         val saved = store.loadPcs().single()
         assertEquals("Escritorio", saved.name)
-        assertEquals(listOf(AllowedNetwork("Casa")), saved.allowedNetworks)
+        assertTrue(saved.blockedNetworks.isEmpty())
         await { !battery.watching }
     }
 
@@ -172,7 +171,7 @@ class LinkCoordinatorTest {
 
     @Test
     fun forgettingTellsThePcAndRotatesTheKey() = runBlocking {
-        val link = coordinator(known(networks = arrayOf("Casa")))
+        val link = coordinator(known())
         wifi.join(home)
         await { link.serverState() is ServerState.Listening }
         val before = link.presenceKey()
@@ -190,15 +189,15 @@ class LinkCoordinatorTest {
     }
 
     @Test
-    fun disallowingTheNetworkClosesTheSession() = runBlocking {
-        val link = coordinator(known(networks = arrayOf("Casa")))
+    fun blockingTheNetworkClosesTheSession() = runBlocking {
+        val link = coordinator(known())
         wifi.join(home)
         await { link.serverState() is ServerState.Listening }
         FakePc(pc, link.port()).use { client ->
             client.hello()
             client.expect(Types.WELCOME)
             await { link.overview.value.pcs.single().connection == PcConnection.CONNECTED }
-            link.removeNetwork(pc.fingerprint, "Casa")
+            link.blockCurrentNetwork(pc.fingerprint)
             assertEquals(
                 Reasons.NETWORK_NOT_ALLOWED,
                 client.expect(Types.BYE).bodyAs<Bye>().reason,
@@ -207,16 +206,32 @@ class LinkCoordinatorTest {
     }
 
     @Test
-    fun pinningUsesTheCurrentAccessPoint() = runBlocking {
-        val link = coordinator(known(networks = arrayOf("Casa")))
+    fun blockingSavesTheCurrentNetworkAndUnblockingReopens() = runBlocking {
+        val link = coordinator(known())
         wifi.join(home)
-        link.pinAccessPoint(pc.fingerprint, "Casa", pinned = true)
-        val pinned = link.overview.first { overview ->
-            overview.pcs.single().pc.allowedNetworks.single().bssids.isNotEmpty()
-        }
-        assertEquals(setOf(home.bssid), pinned.pcs.single().pc.allowedNetworks.single().bssids)
-        link.pinAccessPoint(pc.fingerprint, "Casa", pinned = false)
-        assertTrue(store.loadPcs().single().allowedNetworks.single().bssids.isEmpty())
+        await { link.serverState() is ServerState.Listening }
+        link.blockCurrentNetwork(pc.fingerprint)
+        await { link.serverState() == ServerState.NetworkBlocked }
+        assertEquals(PcConnection.NETWORK_BLOCKED, link.overview.value.pcs.single().connection)
+        assertEquals(setOf("Casa"), store.loadPcs().single().blockedNetworks)
+        assertEquals(Admission.Refuse(Reasons.NETWORK_NOT_ALLOWED), link.admission(pc.fingerprint))
+        wifi.join(cafe)
+        await { link.serverState() is ServerState.Listening }
+        link.unblockNetwork(pc.fingerprint, "Casa")
+        assertTrue(store.loadPcs().single().blockedNetworks.isEmpty())
+        wifi.join(home)
+        await { link.serverState() is ServerState.Listening }
+        assertEquals(Admission.Session, link.admission(pc.fingerprint))
+    }
+
+    @Test
+    fun anUnreadableNetworkOnlyServesPcsWithoutBlocks() = runBlocking {
+        val link = coordinator(known(blocked = arrayOf("Café")))
+        wifi.join(WifiNetwork(null, null))
+        await { link.serverState() == ServerState.NetworkBlocked }
+        link.unblockNetwork(pc.fingerprint, "Café")
+        await { link.serverState() is ServerState.Listening }
+        assertEquals(Admission.Session, link.admission(pc.fingerprint))
     }
 
     private fun LinkCoordinator.serverState() = overview.value.server

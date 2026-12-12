@@ -45,12 +45,10 @@ class HomeViewModel(private val links: LinkRepository) : ViewModel() {
     fun onAutoReconnect(fingerprint: String, enabled: Boolean) =
         links.setAutoReconnect(fingerprint, enabled)
 
-    fun onAllowCurrentNetwork(fingerprint: String) = links.allowCurrentNetwork(fingerprint)
+    fun onBlockCurrentNetwork(fingerprint: String) = links.blockCurrentNetwork(fingerprint)
 
-    fun onRemoveNetwork(fingerprint: String, ssid: String) = links.removeNetwork(fingerprint, ssid)
-
-    fun onPinAccessPoint(fingerprint: String, ssid: String, pinned: Boolean) =
-        links.pinAccessPoint(fingerprint, ssid, pinned)
+    fun onUnblockNetwork(fingerprint: String, ssid: String) =
+        links.unblockNetwork(fingerprint, ssid)
 
     fun onForget(fingerprint: String) {
         if (confirming.value != fingerprint) {

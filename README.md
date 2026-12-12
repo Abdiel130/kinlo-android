@@ -15,7 +15,7 @@ Versión actual: **0.2.0**
 - Controla Spotify como en el auto, con la Web API: me gusta, elegir playlist,
   cola y búsqueda; las playlists se editan en la app de Spotify. El
   token nunca sale del celular.
-- Abre su servidor solo en redes Wi-Fi permitidas (casa, oficina).
+- Abre su servidor en cualquier Wi-Fi donde estén los dos, salvo las redes que bloquees para cada PC.
 - Anuncia su presencia por BLE con un token que cambia cada 30 s.
 - Reenvía notificaciones, portapapeles y archivos a las PCs emparejadas.
 

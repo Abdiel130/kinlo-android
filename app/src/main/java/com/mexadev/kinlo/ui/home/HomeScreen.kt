@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.mexadev.kinlo.R
-import com.mexadev.kinlo.domain.link.AllowedNetwork
 import com.mexadev.kinlo.domain.link.BeaconState
 import com.mexadev.kinlo.domain.link.PcConnection
 import com.mexadev.kinlo.domain.link.PcLink
@@ -68,9 +67,8 @@ import com.mexadev.kinlo.ui.theme.KinloSpacing
 data class PcActions(
     val onToggle: (String) -> Unit,
     val onAutoReconnect: (String, Boolean) -> Unit,
-    val onAllowCurrentNetwork: (String) -> Unit,
-    val onRemoveNetwork: (String, String) -> Unit,
-    val onPinAccessPoint: (String, String, Boolean) -> Unit,
+    val onBlockCurrentNetwork: (String) -> Unit,
+    val onUnblockNetwork: (String, String) -> Unit,
     val onForget: (String) -> Unit,
     // Abrir el visor para la sesión de una PC que pide su código.
     val onScan: () -> Unit = {},
@@ -176,7 +174,7 @@ private fun serverText(server: ServerState, network: WifiNetwork?): String = whe
         ?.let { stringResource(R.string.home_server_listening_on, it) }
         ?: stringResource(R.string.home_server_listening)
     ServerState.NoWifi -> stringResource(R.string.home_server_no_wifi)
-    ServerState.NoAllowedNetwork -> stringResource(R.string.home_server_not_allowed)
+    ServerState.NetworkBlocked -> stringResource(R.string.home_server_blocked)
     ServerState.Failed -> stringResource(R.string.home_server_failed)
     ServerState.NoPcs -> stringResource(R.string.home_server_idle)
 }
@@ -341,7 +339,7 @@ private fun PcCard(
 @Composable
 private fun statusColor(connection: PcConnection): Color = when (connection) {
     PcConnection.CONNECTED -> Kinlo.colors.mint
-    PcConnection.NETWORK_NOT_ALLOWED -> Kinlo.colors.coral
+    PcConnection.NETWORK_BLOCKED -> Kinlo.colors.coral
     PcConnection.WAITING, PcConnection.NEEDS_QR -> Kinlo.colors.textMid
 }
 
@@ -351,7 +349,7 @@ private fun Status(connection: PcConnection) {
         PcConnection.CONNECTED -> R.string.pc_connected
         PcConnection.WAITING -> R.string.pc_waiting
         PcConnection.NEEDS_QR -> R.string.pc_needs_qr
-        PcConnection.NETWORK_NOT_ALLOWED -> R.string.pc_network_not_allowed
+        PcConnection.NETWORK_BLOCKED -> R.string.pc_network_blocked_status
     }
     val color = statusColor(connection)
     Row(
@@ -388,7 +386,7 @@ private fun PcSettings(
             KinloSwitch(pc.autoReconnect, { actions.onAutoReconnect(pc.fingerprint, it) })
         }
         if (pc.autoReconnect) {
-            Networks(pc.fingerprint, pc.allowedNetworks, network, actions)
+            Networks(pc.fingerprint, pc.blockedNetworks, network, actions)
         }
         if (link.connection == PcConnection.NEEDS_QR) {
             Pill(
@@ -410,51 +408,53 @@ private fun PcSettings(
     }
 }
 
+// Por defecto la PC se conecta sola en cualquier Wi-Fi; aquí se bloquean las redes donde no.
 @Composable
 private fun Networks(
     fingerprint: String,
-    allowed: List<AllowedNetwork>,
+    blocked: Set<String>,
     network: WifiNetwork?,
     actions: PcActions,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(KinloSpacing.s3)) {
         Label(stringResource(R.string.pc_networks))
-        if (allowed.isEmpty()) {
+        if (blocked.isEmpty()) {
             Text(
                 stringResource(R.string.pc_networks_empty),
                 style = Kinlo.type.small,
                 color = Kinlo.colors.textLo,
             )
         }
-        allowed.forEach { allowedNetwork ->
-            NetworkRow(allowedNetwork, network, fingerprint, actions)
+        blocked.sorted().forEach { ssid ->
+            NetworkRow(ssid, here = network?.ssid == ssid, fingerprint, actions)
         }
         val ssid = network?.ssid
         when {
+            network == null -> Unit
             ssid == null -> Text(
-                stringResource(R.string.pc_networks_unknown),
+                stringResource(
+                    if (blocked.isEmpty()) {
+                        R.string.pc_networks_unknown
+                    } else {
+                        R.string.pc_networks_unknown_blocked
+                    },
+                ),
                 style = Kinlo.type.small,
                 color = Kinlo.colors.textLo,
             )
-            allowed.none { it.ssid == ssid } -> Pill(
-                text = stringResource(R.string.pc_allow_network, ssid),
-                onClick = { actions.onAllowCurrentNetwork(fingerprint) },
-                icon = R.drawable.ic_plus,
+            ssid !in blocked -> Pill(
+                text = stringResource(R.string.pc_block_network, ssid),
+                onClick = { actions.onBlockCurrentNetwork(fingerprint) },
+                icon = R.drawable.ic_lock,
+                color = Kinlo.colors.coral,
             )
         }
     }
 }
 
 @Composable
-private fun NetworkRow(
-    allowed: AllowedNetwork,
-    current: WifiNetwork?,
-    fingerprint: String,
-    actions: PcActions,
-) {
+private fun NetworkRow(ssid: String, here: Boolean, fingerprint: String, actions: PcActions) {
     val colors = Kinlo.colors
-    val here = current?.ssid == allowed.ssid
-    val pinned = allowed.bssids.isNotEmpty()
     Row(
         horizontalArrangement = Arrangement.spacedBy(KinloSpacing.s3),
         verticalAlignment = Alignment.CenterVertically,
@@ -462,28 +462,19 @@ private fun NetworkRow(
         Icon(
             painter = painterResource(R.drawable.ic_wifi),
             contentDescription = null,
-            tint = if (here) colors.mint else colors.textLo,
+            tint = if (here) colors.coral else colors.textLo,
             modifier = Modifier.size(KinloSize.icon),
         )
         Column(Modifier.weight(1f)) {
-            Text(allowed.ssid, style = Kinlo.type.small, color = colors.textHi)
+            Text(ssid, style = Kinlo.type.small, color = colors.textHi)
             Label(
                 stringResource(
-                    if (pinned) R.string.pc_network_pinned else R.string.pc_network_any,
+                    if (here) R.string.pc_network_blocked_here else R.string.pc_network_blocked,
                 ),
             )
         }
-        // Fijar solo tiene sentido estando en esa red: se fija al punto de acceso actual.
-        if (here && current.bssid != null) {
-            Pill(
-                text = stringResource(
-                    if (pinned) R.string.pc_network_unpin else R.string.pc_network_pin,
-                ),
-                onClick = { actions.onPinAccessPoint(fingerprint, allowed.ssid, !pinned) },
-            )
-        }
-        IconAction(R.drawable.ic_close, stringResource(R.string.pc_network_remove)) {
-            actions.onRemoveNetwork(fingerprint, allowed.ssid)
+        IconAction(R.drawable.ic_close, stringResource(R.string.pc_network_unblock)) {
+            actions.onUnblockNetwork(fingerprint, ssid)
         }
     }
 }

@@ -9,9 +9,6 @@ import kotlinx.coroutines.flow.StateFlow
 // no deja leerlos (sin permiso de ubicación o con la ubicación apagada).
 data class WifiNetwork(val ssid: String?, val bssid: String?)
 
-// Una red donde una PC puede conectarse sola. Con puntos de acceso fijados, solo cuentan esos.
-data class AllowedNetwork(val ssid: String, val bssids: Set<String> = emptySet())
-
 // Una PC vinculada y sus ajustes. Todo ajuste es de la PC: nunca hay ajustes globales.
 data class PairedPc(
     val fingerprint: String,
@@ -19,23 +16,29 @@ data class PairedPc(
     val platform: Platform,
     // Si es falso, cada sesión exige volver a escanear el código de la PC.
     val autoReconnect: Boolean = true,
-    val allowedNetworks: List<AllowedNetwork> = emptyList(),
+    // Redes (por nombre) donde esta PC no se conecta sola. Cualquier otra sirve.
+    val blockedNetworks: Set<String> = emptySet(),
 )
 
 object NetworkPolicy {
-    // La PC puede conectarse sola en esta red.
+    // La PC puede conectarse sola en esta red: cualquier Wi-Fi que no haya bloqueado. Si no se
+    // puede leer el nombre, solo pasa una PC sin redes bloqueadas: no se sabría si es una de ellas.
     fun allows(pc: PairedPc, network: WifiNetwork?): Boolean {
-        val ssid = network?.ssid ?: return false
-        return pc.allowedNetworks.any { allowed ->
-            allowed.ssid == ssid && (allowed.bssids.isEmpty() || network.bssid in allowed.bssids)
-        }
+        if (network == null) return false
+        val ssid = network.ssid ?: return pc.blockedNetworks.isEmpty()
+        return ssid !in pc.blockedNetworks
     }
 
-    // Agrega la red actual a las permitidas de la PC, si se puede leer y aún no está.
-    fun withNetwork(pc: PairedPc, network: WifiNetwork?): PairedPc {
+    // Bloquea la red actual para la PC, si se puede leer su nombre.
+    fun blocking(pc: PairedPc, network: WifiNetwork?): PairedPc {
         val ssid = network?.ssid ?: return pc
-        if (pc.allowedNetworks.any { it.ssid == ssid }) return pc
-        return pc.copy(allowedNetworks = pc.allowedNetworks + AllowedNetwork(ssid))
+        if (ssid in pc.blockedNetworks) return pc
+        return pc.copy(blockedNetworks = pc.blockedNetworks + ssid)
+    }
+
+    fun unblocking(pc: PairedPc, ssid: String): PairedPc {
+        if (ssid !in pc.blockedNetworks) return pc
+        return pc.copy(blockedNetworks = pc.blockedNetworks - ssid)
     }
 }
 
@@ -49,20 +52,20 @@ enum class PcConnection {
     // Pide escanear su código para cada sesión.
     NEEDS_QR,
 
-    // Esta red no está entre las permitidas de la PC.
-    NETWORK_NOT_ALLOWED,
+    // Esta red está bloqueada para la PC (o no se puede leer y la PC tiene redes bloqueadas).
+    NETWORK_BLOCKED,
 }
 
 data class PcLink(val pc: PairedPc, val connection: PcConnection)
 
-// El servidor del celular: abierto solo en un Wi-Fi permitido para alguna PC.
+// El servidor del celular: abierto en cualquier Wi-Fi que alguna PC no tenga bloqueado.
 sealed interface ServerState {
     data object NoWifi : ServerState
 
     data object NoPcs : ServerState
 
-    // Hay Wi-Fi, pero ninguna PC lo tiene permitido.
-    data object NoAllowedNetwork : ServerState
+    // Hay Wi-Fi, pero todas las PCs lo tienen bloqueado.
+    data object NetworkBlocked : ServerState
 
     data class Listening(val address: String) : ServerState
 
@@ -93,13 +96,10 @@ interface LinkRepository {
 
     fun setAutoReconnect(fingerprint: String, enabled: Boolean)
 
-    // Permite a la PC conectarse sola en el Wi-Fi actual.
-    fun allowCurrentNetwork(fingerprint: String)
+    // La PC deja de conectarse sola en el Wi-Fi actual.
+    fun blockCurrentNetwork(fingerprint: String)
 
-    fun removeNetwork(fingerprint: String, ssid: String)
-
-    // Fija la red al punto de acceso actual (o la libera).
-    fun pinAccessPoint(fingerprint: String, ssid: String, pinned: Boolean)
+    fun unblockNetwork(fingerprint: String, ssid: String)
 
     // Olvida la PC y le avisa si está conectada.
     fun forget(fingerprint: String)
