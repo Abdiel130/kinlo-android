@@ -90,7 +90,7 @@ class LinkCoordinator(
     private val pairing = MutableStateFlow<PairingState>(PairingState.Scanning)
     private val saveLock = Any()
 
-    // PCs cuya sesión se abrió escaneando su QR: no dependen de la red permitida.
+    // PCs cuya sesión se abrió escaneando su QR: no dependen de las redes bloqueadas.
     private val qrSessions = MutableStateFlow<Set<String>>(emptySet())
 
     @Volatile
@@ -169,7 +169,7 @@ class LinkCoordinator(
         when {
             link == null -> stopServer(ServerState.NoWifi)
             inputs.pcs.isEmpty() && inputs.pending == null -> stopServer(ServerState.NoPcs)
-            !wanted -> stopServer(ServerState.NoAllowedNetwork)
+            !wanted -> stopServer(ServerState.NetworkBlocked)
             boundTo?.address != link.address || running == null -> restartServer(link)
         }
         boundTo = if (running != null) link else null
@@ -177,7 +177,7 @@ class LinkCoordinator(
         updateBeacon(inputs.pcs)
     }
 
-    // Una PC que ya no tiene permitida esta red (o que se olvidó) no sigue conectada.
+    // Una PC que bloqueó esta red (o que se olvidó) no sigue conectada.
     private fun closeDisallowed(inputs: Inputs) {
         val server = running ?: return
         val network = inputs.link?.network
@@ -308,14 +308,11 @@ class LinkCoordinator(
 
     override fun completePairing(pcFingerprint: String, hello: Hello): Boolean {
         if (livePending(pcFingerprint) == null) return false
-        val network = wifi.current.value?.network
         updatePcs { list ->
             val existing = list.firstOrNull { it.fingerprint == pcFingerprint }
             val base = existing?.copy(name = hello.name, platform = platformOf(hello.os))
                 ?: PairedPc(pcFingerprint, hello.name, platformOf(hello.os))
-            // La red donde se vinculó queda permitida: aquí se reconectará sola.
-            val pc = NetworkPolicy.withNetwork(base, network)
-            list.filterNot { it.fingerprint == pcFingerprint } + pc
+            list.filterNot { it.fingerprint == pcFingerprint } + base
         }
         qrSessions.update { it + pcFingerprint }
         expiry?.cancel()
@@ -388,32 +385,14 @@ class LinkCoordinator(
         running?.refreshWelcome()
     }
 
-    override fun allowCurrentNetwork(fingerprint: String) {
+    // La sesión abierta en esta red se cierra sola al reconciliar (closeDisallowed).
+    override fun blockCurrentNetwork(fingerprint: String) {
         val network = wifi.current.value?.network
-        updatePc(fingerprint) { NetworkPolicy.withNetwork(it, network) }
+        updatePc(fingerprint) { NetworkPolicy.blocking(it, network) }
     }
 
-    override fun removeNetwork(fingerprint: String, ssid: String) {
-        updatePc(fingerprint) { pc ->
-            pc.copy(allowedNetworks = pc.allowedNetworks.filterNot { it.ssid == ssid })
-        }
-    }
-
-    override fun pinAccessPoint(fingerprint: String, ssid: String, pinned: Boolean) {
-        val current = wifi.current.value?.network
-        val bssid = current?.bssid?.takeIf { current.ssid == ssid }
-        if (pinned && bssid == null) return
-        updatePc(fingerprint) { pc ->
-            pc.copy(
-                allowedNetworks = pc.allowedNetworks.map { network ->
-                    when {
-                        network.ssid != ssid -> network
-                        pinned && bssid != null -> network.copy(bssids = network.bssids + bssid)
-                        else -> network.copy(bssids = emptySet())
-                    }
-                },
-            )
-        }
+    override fun unblockNetwork(fingerprint: String, ssid: String) {
+        updatePc(fingerprint) { NetworkPolicy.unblocking(it, ssid) }
     }
 
     override fun forget(fingerprint: String) {
@@ -467,7 +446,7 @@ class LinkCoordinator(
     private fun connectionOf(pc: PairedPc, connected: Set<String>, link: WifiLink?) = when {
         pc.fingerprint in connected -> PcConnection.CONNECTED
         !pc.autoReconnect -> PcConnection.NEEDS_QR
-        !NetworkPolicy.allows(pc, link?.network) -> PcConnection.NETWORK_NOT_ALLOWED
+        !NetworkPolicy.allows(pc, link?.network) -> PcConnection.NETWORK_BLOCKED
         else -> PcConnection.WAITING
     }
 

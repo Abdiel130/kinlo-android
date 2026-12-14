@@ -25,7 +25,6 @@ import com.mexadev.kinlo.data.link.protocol.bodyAs
 import com.mexadev.kinlo.data.link.protocol.bodyOf
 import com.mexadev.kinlo.data.link.store.LinkStore
 import com.mexadev.kinlo.domain.Clock
-import com.mexadev.kinlo.domain.link.AllowedNetwork
 import com.mexadev.kinlo.domain.link.PairedPc
 import com.mexadev.kinlo.domain.link.ServerState
 import com.mexadev.kinlo.domain.link.WifiNetwork
@@ -74,12 +73,7 @@ class HubRelayTest {
         val store = LinkStore(folder.root) { size -> ByteArray(size) { 3 } }
         store.savePcs(
             listOf(
-                PairedPc(
-                    pc.fingerprint,
-                    "Escritorio",
-                    Platform.LINUX,
-                    allowedNetworks = listOf(AllowedNetwork("Casa")),
-                ),
+                PairedPc(pc.fingerprint, "Escritorio", Platform.LINUX),
             ),
         )
         val apps = FakeApps()

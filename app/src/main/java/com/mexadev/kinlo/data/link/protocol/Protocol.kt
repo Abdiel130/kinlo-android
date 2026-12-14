@@ -29,6 +29,7 @@ object Protocol {
     const val COALESCE_MILLIS = 250L
     const val TOPIC_BATTERY = "battery"
     const val TOPIC_NOTIF = "notif"
+    const val TOPIC_MEDIA = "media"
 }
 
 object Types {
@@ -51,6 +52,16 @@ object Types {
     const val NOTIF_REPLY = "notif.reply"
     const val CONTACTS_LIST = "contacts.list"
     const val MSG_SEND = "msg.send"
+    const val MEDIA_STATE = "media.state"
+    const val MEDIA_COVER = "media.cover"
+    const val MEDIA_PLAY = "media.play"
+    const val MEDIA_PAUSE = "media.pause"
+    const val MEDIA_NEXT = "media.next"
+    const val MEDIA_PREVIOUS = "media.previous"
+    const val MEDIA_SEEK = "media.seek"
+    const val MEDIA_VOLUME = "media.volume"
+    const val MEDIA_LIKE = "media.like"
+    const val MEDIA_UNLIKE = "media.unlike"
 }
 
 object Reasons {
@@ -216,6 +227,43 @@ data class SendBody(
 
 @Serializable
 data class DeliveryBody(val ok: Boolean = true, val delivery: String)
+
+// ── Música ─────────────────────────────────────────────────────────────────────────────────
+
+@Serializable
+data class MediaTrackBody(
+    val title: String,
+    val artists: List<String> = emptyList(),
+    val album: String = "",
+    val durationMs: Long = 0,
+    val cover: String? = null,
+)
+
+@Serializable
+data class MediaStateBody(
+    val active: Boolean,
+    val app: String? = null,
+    val appName: String? = null,
+    val track: MediaTrackBody? = null,
+    val positionMs: Long = 0,
+    val isPlaying: Boolean = false,
+    val volume: Int = 0,
+    val canSeek: Boolean = false,
+    val canNext: Boolean = false,
+    val canPrevious: Boolean = false,
+    val canLike: Boolean = false,
+    // Ausente si no se sabe: no es lo mismo que «no le gusta».
+    val isLiked: Boolean? = null,
+)
+
+@Serializable
+data class MediaCoverBody(val id: String, val image: String)
+
+@Serializable
+data class SeekBody(val positionMs: Long)
+
+@Serializable
+data class VolumeBody(val percent: Int)
 
 class ProtocolException(message: String) : IOException(message)
 

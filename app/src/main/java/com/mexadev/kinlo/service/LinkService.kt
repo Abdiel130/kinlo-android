@@ -88,7 +88,7 @@ class LinkService : Service() {
             .map { it.pc.name }
         val state = when (overview.server) {
             ServerState.NoWifi -> R.string.notification_no_wifi
-            ServerState.NoAllowedNetwork -> R.string.notification_network_not_allowed
+            ServerState.NetworkBlocked -> R.string.notification_network_blocked
             ServerState.Failed -> R.string.notification_failed
             ServerState.NoPcs, is ServerState.Listening -> R.string.notification_waiting
         }

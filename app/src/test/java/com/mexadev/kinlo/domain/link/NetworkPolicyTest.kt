@@ -12,36 +12,43 @@ import org.junit.Test
 class NetworkPolicyTest {
     private val pc = PairedPc("aa", "Escritorio", Platform.LINUX)
     private val home = WifiNetwork("Casa", "11:11:11:11:11:11")
+    private val cafe = WifiNetwork("Café", "22:22:22:22:22:22")
 
     @Test
-    fun onlyAllowedNetworksCount() {
-        assertFalse(NetworkPolicy.allows(pc, home))
-        val allowed = NetworkPolicy.withNetwork(pc, home)
-        assertTrue(NetworkPolicy.allows(allowed, home))
-        assertTrue(NetworkPolicy.allows(allowed, home.copy(bssid = "22:22:22:22:22:22")))
-        assertFalse(NetworkPolicy.allows(allowed, WifiNetwork("Café", null)))
+    fun everyNetworkCountsUntilItIsBlocked() {
+        assertTrue(NetworkPolicy.allows(pc, home))
+        assertTrue(NetworkPolicy.allows(pc, cafe))
+        val blocked = NetworkPolicy.blocking(pc, cafe)
+        assertTrue(NetworkPolicy.allows(blocked, home))
+        assertFalse(NetworkPolicy.allows(blocked, cafe))
+        // Bloquear es por nombre: otro punto de acceso de la misma red también queda fuera.
+        assertFalse(NetworkPolicy.allows(blocked, cafe.copy(bssid = "33:33:33:33:33:33")))
     }
 
     @Test
-    fun anUnreadableNetworkIsNeverAllowed() {
-        val allowed = NetworkPolicy.withNetwork(pc, home)
-        assertFalse(NetworkPolicy.allows(allowed, WifiNetwork(null, null)))
-        assertFalse(NetworkPolicy.allows(allowed, null))
-        assertSame(pc, NetworkPolicy.withNetwork(pc, WifiNetwork(null, "11:11:11:11:11:11")))
+    fun unblockingRestoresTheNetwork() {
+        val blocked = NetworkPolicy.blocking(pc, cafe)
+        val unblocked = NetworkPolicy.unblocking(blocked, "Café")
+        assertTrue(NetworkPolicy.allows(unblocked, cafe))
+        assertSame(unblocked, NetworkPolicy.unblocking(unblocked, "Café"))
     }
 
     @Test
-    fun pinnedAccessPointsRestrictTheNetwork() {
-        val pinned = pc.copy(
-            allowedNetworks = listOf(AllowedNetwork("Casa", setOf("11:11:11:11:11:11"))),
-        )
-        assertTrue(NetworkPolicy.allows(pinned, home))
-        assertFalse(NetworkPolicy.allows(pinned, home.copy(bssid = "22:22:22:22:22:22")))
+    fun noWifiIsNeverAllowed() {
+        assertFalse(NetworkPolicy.allows(pc, null))
     }
 
     @Test
-    fun addingTheSameNetworkTwiceKeepsOne() {
-        val twice = NetworkPolicy.withNetwork(NetworkPolicy.withNetwork(pc, home), home)
-        assertEquals(1, twice.allowedNetworks.size)
+    fun anUnreadableNetworkOnlyPassesWithoutBlocks() {
+        val unknown = WifiNetwork(null, null)
+        assertTrue(NetworkPolicy.allows(pc, unknown))
+        assertFalse(NetworkPolicy.allows(NetworkPolicy.blocking(pc, cafe), unknown))
+        assertSame(pc, NetworkPolicy.blocking(pc, unknown))
+    }
+
+    @Test
+    fun blockingTheSameNetworkTwiceKeepsOne() {
+        val twice = NetworkPolicy.blocking(NetworkPolicy.blocking(pc, home), home)
+        assertEquals(setOf("Casa"), twice.blockedNetworks)
     }
 }

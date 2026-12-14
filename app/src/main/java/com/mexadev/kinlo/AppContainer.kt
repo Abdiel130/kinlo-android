@@ -4,10 +4,12 @@ package com.mexadev.kinlo
 
 import android.content.Context
 import com.mexadev.kinlo.data.about.AndroidAboutRepository
+import com.mexadev.kinlo.data.hub.MediaRelay
 import com.mexadev.kinlo.data.hub.MessageRelay
 import com.mexadev.kinlo.data.hub.NotificationRelay
 import com.mexadev.kinlo.data.hub.android.AndroidAppCatalog
 import com.mexadev.kinlo.data.hub.android.AndroidContactsSource
+import com.mexadev.kinlo.data.hub.android.AndroidMediaSource
 import com.mexadev.kinlo.data.hub.android.AndroidMessageSender
 import com.mexadev.kinlo.data.hub.android.AndroidNotificationSource
 import com.mexadev.kinlo.data.hub.android.ReplyHandle
@@ -61,6 +63,7 @@ class AppContainer(private val context: Context) {
             relays = listOf(
                 NotificationRelay(notificationSource, apps, clock),
                 MessageRelay(AndroidContactsSource(context), messageSender, apps),
+                MediaRelay(AndroidMediaSource(context, notificationSource.access, scope), apps),
             ),
         ).also { it.start() }
     }

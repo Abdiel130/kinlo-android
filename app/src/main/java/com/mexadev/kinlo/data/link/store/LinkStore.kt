@@ -3,7 +3,6 @@
 package com.mexadev.kinlo.data.link.store
 
 import com.mexadev.kinlo.data.link.protocol.ProtocolJson
-import com.mexadev.kinlo.domain.link.AllowedNetwork
 import com.mexadev.kinlo.domain.link.PairedPc
 import com.mexadev.kinlo.domain.pairing.Platform
 import kotlinx.serialization.Serializable
@@ -14,15 +13,13 @@ import java.io.IOException
 import java.util.Base64
 
 @Serializable
-private data class StoredNetwork(val ssid: String, val bssids: List<String> = emptyList())
-
-@Serializable
 private data class StoredPc(
     val fingerprint: String,
     val name: String,
     val platform: String,
     val autoReconnect: Boolean = true,
-    val allowedNetworks: List<StoredNetwork> = emptyList(),
+    // La lista vieja de redes permitidas («allowedNetworks») se ignora al leer: ya no aplica.
+    val blockedNetworks: List<String> = emptyList(),
 )
 
 // Lo que el celular recuerda: las PCs vinculadas y su llave de presencia. Vive en la carpeta sin
@@ -93,7 +90,7 @@ private fun StoredPc.toDomain() = PairedPc(
     name = name,
     platform = Platform.entries.firstOrNull { it.name == platform } ?: Platform.LINUX,
     autoReconnect = autoReconnect,
-    allowedNetworks = allowedNetworks.map { AllowedNetwork(it.ssid, it.bssids.toSet()) },
+    blockedNetworks = blockedNetworks.toSet(),
 )
 
 private fun PairedPc.toStored() = StoredPc(
@@ -101,5 +98,5 @@ private fun PairedPc.toStored() = StoredPc(
     name = name,
     platform = platform.name,
     autoReconnect = autoReconnect,
-    allowedNetworks = allowedNetworks.map { StoredNetwork(it.ssid, it.bssids.sorted()) },
+    blockedNetworks = blockedNetworks.sorted(),
 )
