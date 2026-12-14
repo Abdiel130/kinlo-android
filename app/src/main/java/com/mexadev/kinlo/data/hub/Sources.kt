@@ -3,12 +3,17 @@
 package com.mexadev.kinlo.data.hub
 
 import com.mexadev.kinlo.data.link.server.Outgoing
+import com.mexadev.kinlo.domain.media.Cover
+import com.mexadev.kinlo.domain.media.MediaCommand
+import com.mexadev.kinlo.domain.media.MediaOutcome
+import com.mexadev.kinlo.domain.media.NowPlaying
 import com.mexadev.kinlo.domain.messages.Channel
 import com.mexadev.kinlo.domain.messages.Contact
 import com.mexadev.kinlo.domain.messages.SendOutcome
 import com.mexadev.kinlo.domain.notify.FeedChange
 import com.mexadev.kinlo.domain.notify.PhoneNotification
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
@@ -31,6 +36,30 @@ interface NotificationSource {
     fun dismiss(keys: List<String>)
 
     fun reply(key: String, text: String): SendOutcome
+}
+
+// La música del celular tal como la cuenta la sesión de medios de Android, de cualquier app.
+interface MediaSource {
+    // Avisa que algo cambió (canción, pausa, salto, volumen); el estado se lee con `current`.
+    // Varios avisos seguidos pueden llegar como uno solo.
+    val changes: Flow<Unit>
+
+    // Sin PCs conectadas no se escucha a ninguna app.
+    fun setActive(active: Boolean)
+
+    // Lo que suena ahora, con la posición medida en este momento; null si no hay nada.
+    fun current(): NowPlaying?
+
+    // Portada de la canción actual si su id coincide.
+    fun cover(id: String): Cover?
+
+    fun command(command: MediaCommand): MediaOutcome
+
+    fun seek(positionMs: Long): MediaOutcome
+
+    fun volume(percent: Int): MediaOutcome
+
+    fun like(liked: Boolean): MediaOutcome
 }
 
 // Nombre, ícono y color de una app instalada.

@@ -64,8 +64,8 @@
     <string name="requirement_allow">Permitir</string>
     <string name="requirement_open_settings">Ajustes</string>
     <string name="requirement_turn_on">Encender</string>
-    <string name="requirement_notification_access">Notificaciones en tu PC</string>
-    <string name="requirement_notification_access_body">Para verlas y responderlas desde la PC. Si Android dice «Ajuste restringido», abre la info de Kinlo, toca ⋮ y «Permitir ajustes restringidos».</string>
+    <string name="requirement_notification_access">Notificaciones y música en tu PC</string>
+    <string name="requirement_notification_access_body">Para ver y responder tus notificaciones desde la PC, y ver y controlar la música que suena. Si Android dice «Ajuste restringido», abre la info de Kinlo, toca ⋮ y «Permitir ajustes restringidos».</string>
     <string name="requirement_contacts">Contactos</string>
     <string name="requirement_contacts_body">Para elegir a quién escribirle desde la PC. Nada sale de tu red.</string>
     <string name="requirement_sms">Enviar SMS</string>
