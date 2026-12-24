@@ -14,6 +14,7 @@ import com.mexadev.kinlo.domain.messages.SendError
 import com.mexadev.kinlo.domain.messages.SendOutcome
 import com.mexadev.kinlo.domain.notify.FeedChange
 import com.mexadev.kinlo.domain.notify.NotificationBook
+import com.mexadev.kinlo.domain.notify.NotificationMedia
 import com.mexadev.kinlo.domain.notify.PhoneNotification
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,8 @@ class AndroidNotificationSource(
     private val replies: ReplyBook<ReplyHandle>,
     private val scope: CoroutineScope,
 ) : NotificationSource {
-    private val reader = NotificationReader(context)
+    private val mediaStore = NotificationMediaStore(context)
+    private val reader = NotificationReader(context, mediaStore)
     private val book = NotificationBook(context.packageName)
     private val lock = Any()
     private val accessState = MutableStateFlow(false)
@@ -67,13 +69,17 @@ class AndroidNotificationSource(
         listener = null
         accessState.value = false
         synchronized(lock) { book.reset(emptyList()) }
+        mediaStore.clear()
     }
 
     fun onPosted(sbn: StatusBarNotification, ranking: NotificationListenerService.RankingMap?) {
         if (!sharing) return
         scope.launch(worker) {
             val read = read(sbn, ranking) ?: return@launch
-            val changes = synchronized(lock) { book.posted(read) }
+            val (changes, activeIds) = synchronized(lock) {
+                book.posted(read) to book.activeMediaIds()
+            }
+            mediaStore.retain(activeIds)
             changes.forEach(feed::tryEmit)
         }
     }
@@ -81,7 +87,10 @@ class AndroidNotificationSource(
     fun onRemoved(sbn: StatusBarNotification) {
         if (!sharing) return
         scope.launch(worker) {
-            val changes = synchronized(lock) { book.removed(sbn.key) }
+            val (changes, activeIds) = synchronized(lock) {
+                book.removed(sbn.key) to book.activeMediaIds()
+            }
+            mediaStore.retain(activeIds)
             changes.forEach(feed::tryEmit)
         }
     }
@@ -93,10 +102,13 @@ class AndroidNotificationSource(
             reload()
         } else {
             synchronized(lock) { book.reset(emptyList()) }
+            mediaStore.clear()
         }
     }
 
     override fun snapshot(): List<PhoneNotification> = synchronized(lock) { book.snapshot() }
+
+    override fun media(id: String, full: Boolean): NotificationMedia? = mediaStore.get(id, full)
 
     override fun dismiss(keys: List<String>) {
         val service = listener ?: return
@@ -135,7 +147,11 @@ class AndroidNotificationSource(
         }
         val ranking = service?.let(::rankingOf)
         val items = active.mapNotNull { read(it, ranking) }
-        synchronized(lock) { book.reset(items) }
+        val activeIds = synchronized(lock) {
+            book.reset(items)
+            book.activeMediaIds()
+        }
+        mediaStore.retain(activeIds)
     }
 
     private fun rankingOf(service: NotificationListenerService) = try {

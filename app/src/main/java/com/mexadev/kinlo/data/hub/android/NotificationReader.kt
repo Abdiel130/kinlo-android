@@ -47,7 +47,10 @@ class ReadNotification(
 )
 
 // Traduce las notificaciones de Android a lo que Kinlo comparte.
-class NotificationReader(private val context: Context) {
+class NotificationReader(
+    private val context: Context,
+    private val media: NotificationMediaStore,
+) {
 
     fun read(
         sbn: StatusBarNotification,
@@ -58,6 +61,7 @@ class NotificationReader(private val context: Context) {
         val style = NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(notification)
         val messages = style?.let(::messagesOf).orEmpty()
+        val bigPicture = if (style == null) media.fromBigPicture(extras) else null
         val title = style?.conversationTitle?.toString()
             ?: extras.text(Notification.EXTRA_TITLE_BIG)
             ?: extras.text(Notification.EXTRA_TITLE)
@@ -80,6 +84,7 @@ class NotificationReader(private val context: Context) {
             onlyAlertOnce = flags and Notification.FLAG_ONLY_ALERT_ONCE != 0,
             messages = messages,
             avatar = avatarOf(notification),
+            media = bigPicture,
         )
         val conversation = reply?.let {
             Conversation(sbn.packageName, title, notification.shortcutId)
@@ -104,12 +109,13 @@ class NotificationReader(private val context: Context) {
     private fun messagesOf(style: NotificationCompat.MessagingStyle): List<ChatMessage> {
         val user = style.user
         return style.messages.mapNotNull { message ->
-            val text = message.text?.toString()?.takeIf { it.isNotBlank() }
-                ?: return@mapNotNull null
+            val text = message.text?.toString()?.trim().orEmpty()
+            val attachment = message.dataUri?.let { uri -> media.fromUri(uri, message.dataMimeType) }
+            if (text.isBlank() && attachment == null) return@mapNotNull null
             val person = message.person
             val me = person == null || (user.key != null && person.key == user.key)
             val sender = person?.name?.toString() ?: user.name?.toString().orEmpty()
-            ChatMessage(sender, text, message.timestamp, me)
+            ChatMessage(sender, text, message.timestamp, me, attachment)
         }
     }
 

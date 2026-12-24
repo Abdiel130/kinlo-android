@@ -15,6 +15,7 @@ import com.mexadev.kinlo.domain.messages.Channel
 import com.mexadev.kinlo.domain.messages.Contact
 import com.mexadev.kinlo.domain.messages.SendOutcome
 import com.mexadev.kinlo.domain.notify.FeedChange
+import com.mexadev.kinlo.domain.notify.NotificationMedia
 import com.mexadev.kinlo.domain.notify.PhoneNotification
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,9 @@ interface NotificationSource {
     fun dismiss(keys: List<String>)
 
     fun reply(key: String, text: String): SendOutcome
+
+    // Adjunto de una notificación viva (miniatura o tamaño grande), bajo pedido de la PC.
+    fun media(id: String, full: Boolean): NotificationMedia?
 }
 
 // La música del celular tal como la cuenta la sesión de medios de Android, de cualquier app.

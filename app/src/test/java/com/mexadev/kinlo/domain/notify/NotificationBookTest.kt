@@ -109,4 +109,20 @@ class NotificationBookTest {
         assertEquals(NotificationBook.SNAPSHOT_LIMIT, book.snapshot().size)
         assertEquals("n60", book.snapshot().first().key)
     }
+
+    @Test
+    fun mediaOnlyNotificationsAreSharedAndTrackedForCachePruning() {
+        val sticker = MediaRef("st1", MediaKind.STICKER, 512, 512)
+        val photo = MediaRef("ph1", MediaKind.IMAGE, 1600, 1200)
+        val item = note("img").copy(
+            title = "",
+            text = "",
+            media = photo,
+            messages = listOf(ChatMessage("Ana", "", 1_000, me = false, media = sticker)),
+        )
+        assertEquals(1, book.posted(item).size)
+        assertEquals(setOf("ph1", "st1"), book.activeMediaIds())
+        book.removed("img")
+        assertTrue(book.activeMediaIds().isEmpty())
+    }
 }

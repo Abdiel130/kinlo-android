@@ -7,6 +7,25 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+Las fotos y stickers que te llegan en notificaciones de chat ya no se
+quedan en el celular: ahora la PC también los puede ver. El celular los
+guarda en memoria solo mientras la notificación sigue activa y los manda
+únicamente cuando la PC los pide, primero en miniatura y en grande solo
+si los abres, así que no gasta batería ni red de más.
+
+### Added
+- **Fotos y stickers en tus notificaciones**: las imágenes y stickers de
+  los mensajes de chat, y la foto grande que traen algunas notificaciones,
+  ahora llegan a la PC. Los mensajes que solo traen una foto o un sticker,
+  sin texto, también se muestran en lugar de perderse.
+- **Imágenes bajo demanda y livianas**: la PC recibe solo una referencia
+  y pide la imagen cuando la va a mostrar, en miniatura para el aviso o en
+  alta calidad al ampliarla. Los stickers conservan su transparencia.
+- **Memoria que se limpia sola**: el celular guarda las imágenes en un
+  espacio pequeño de memoria, las suelta en cuanto la notificación
+  desaparece y lo vacía por completo cuando no hay PCs conectadas. Nada se
+  escribe en el almacenamiento del teléfono.
+
 ## [0.4.0] - 2026-12-23
 
 El celular ahora respalda el reproductor completo de la PC sin gastar

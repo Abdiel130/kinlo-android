@@ -50,6 +50,7 @@ object Types {
     const val NOTIF_APP = "notif.app"
     const val NOTIF_DISMISS = "notif.dismiss"
     const val NOTIF_REPLY = "notif.reply"
+    const val NOTIF_MEDIA = "notif.media"
     const val CONTACTS_LIST = "contacts.list"
     const val MSG_SEND = "msg.send"
     const val MEDIA_STATE = "media.state"
@@ -151,11 +152,20 @@ data class BatteryBody(val percent: Int, val charging: Boolean)
 // ── Notificaciones ─────────────────────────────────────────────────────────────────────────
 
 @Serializable
+data class NotifMediaBody(
+    val id: String,
+    val kind: String,
+    val width: Int,
+    val height: Int,
+)
+
+@Serializable
 data class NotifMessageBody(
     val sender: String,
     val text: String,
     val ageMs: Long,
     val me: Boolean = false,
+    val media: NotifMediaBody? = null,
 )
 
 @Serializable
@@ -168,6 +178,7 @@ data class NotifItemBody(
     val conversation: Boolean = false,
     val canReply: Boolean = false,
     val avatar: String? = null,
+    val media: NotifMediaBody? = null,
     val messages: List<NotifMessageBody> = emptyList(),
 )
 
@@ -194,6 +205,17 @@ data class KeysBody(val keys: List<String>)
 
 @Serializable
 data class ReplyBody(val key: String, val text: String)
+
+@Serializable
+data class NotifMediaRequestBody(val id: String, val size: String = "thumb")
+
+@Serializable
+data class NotifMediaResultBody(
+    val ok: Boolean = true,
+    val id: String,
+    val format: String,
+    val image: String,
+)
 
 // ── Mensajes ───────────────────────────────────────────────────────────────────────────────
 

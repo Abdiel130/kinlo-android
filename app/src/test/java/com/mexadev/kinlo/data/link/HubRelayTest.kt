@@ -14,6 +14,8 @@ import com.mexadev.kinlo.data.link.protocol.ContactsBody
 import com.mexadev.kinlo.data.link.protocol.DeliveryBody
 import com.mexadev.kinlo.data.link.protocol.KeysBody
 import com.mexadev.kinlo.data.link.protocol.NotifAppBody
+import com.mexadev.kinlo.data.link.protocol.NotifMediaRequestBody
+import com.mexadev.kinlo.data.link.protocol.NotifMediaResultBody
 import com.mexadev.kinlo.data.link.protocol.NotifPostedBody
 import com.mexadev.kinlo.data.link.protocol.NotifStateBody
 import com.mexadev.kinlo.data.link.protocol.ReplyBody
@@ -34,7 +36,12 @@ import com.mexadev.kinlo.domain.messages.ContactNumber
 import com.mexadev.kinlo.domain.messages.NumberKind
 import com.mexadev.kinlo.domain.messages.SendError
 import com.mexadev.kinlo.domain.messages.SendOutcome
+import com.mexadev.kinlo.domain.notify.ChatMessage
 import com.mexadev.kinlo.domain.notify.FeedChange
+import com.mexadev.kinlo.domain.notify.MediaFormat
+import com.mexadev.kinlo.domain.notify.MediaKind
+import com.mexadev.kinlo.domain.notify.MediaRef
+import com.mexadev.kinlo.domain.notify.NotificationMedia
 import com.mexadev.kinlo.domain.notify.PhoneNotification
 import com.mexadev.kinlo.domain.pairing.Platform
 import kotlinx.coroutines.CoroutineScope
@@ -177,6 +184,41 @@ class HubRelayTest {
 
             client.send(Types.MSG_SEND, bodyOf(SendBody("fax", "1", "Hola")))
             assertEquals("unavailable", client.expect(Types.RESULT).bodyAs<ResultBody>().error)
+
+            notifications.mediaItems["st1"] =
+                NotificationMedia("st1", MediaFormat.PNG, byteArrayOf(1, 2, 3))
+            client.send(Types.NOTIF_MEDIA, bodyOf(NotifMediaRequestBody("st1", "full")))
+            val media = client.expect(Types.RESULT).bodyAs<NotifMediaResultBody>()
+            assertEquals("st1", media.id)
+            assertEquals("png", media.format)
+            assertEquals("AQID", media.image)
+            assertEquals(listOf("st1" to true), notifications.mediaRequests)
+
+            client.send(Types.NOTIF_MEDIA, bodyOf(NotifMediaRequestBody("missing")))
+            assertEquals("not_found", client.expect(Types.RESULT).bodyAs<ResultBody>().error)
+        }
+    }
+
+    @Test
+    fun notificationMediaMetadataTravelsInMessages() = runBlocking {
+        val photo = MediaRef("ph1", MediaKind.IMAGE, 1600, 1200)
+        val sticker = MediaRef("st1", MediaKind.STICKER, 512, 512)
+        notifications.items = listOf(
+            note("a", at = now).copy(
+                messages = listOf(
+                    ChatMessage("Ana", "Foto", now - 2_000, me = false, media = photo),
+                    ChatMessage("Ana", "Sticker", now, me = false, media = sticker),
+                ),
+            ),
+        )
+        connect().use { client ->
+            val state = client.expect(Types.NOTIF_STATE).bodyAs<NotifStateBody>()
+            val msgs = state.items.single().messages
+            assertEquals("ph1", msgs[0].media?.id)
+            assertEquals("image", msgs[0].media?.kind)
+            assertEquals(1600, msgs[0].media?.width)
+            assertEquals("st1", msgs[1].media?.id)
+            assertEquals("sticker", msgs[1].media?.kind)
         }
     }
 
@@ -194,6 +236,8 @@ private class FakeNotifications : NotificationSource {
     @Volatile
     var shared = false
     val dismissed = mutableListOf<String>()
+    val mediaItems = mutableMapOf<String, NotificationMedia>()
+    val mediaRequests = mutableListOf<Pair<String, Boolean>>()
 
     suspend fun emit(change: FeedChange) = changes.emit(change)
 
@@ -208,6 +252,11 @@ private class FakeNotifications : NotificationSource {
     }
 
     override fun reply(key: String, text: String) = SendOutcome.Failed(SendError.NOT_FOUND)
+
+    override fun media(id: String, full: Boolean): NotificationMedia? {
+        mediaRequests += id to full
+        return mediaItems[id]
+    }
 }
 
 private class FakeApps : AppCatalog {

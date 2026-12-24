@@ -2,12 +2,40 @@
 // Copyright (C) 2026 Abdiel Chávez
 package com.mexadev.kinlo.domain.notify
 
+// Tipo de adjunto visual en una notificación o mensaje.
+enum class MediaKind {
+    IMAGE,
+    STICKER,
+}
+
+// Referencia ligera a una imagen o sticker que vive en la caché temporal del celular.
+data class MediaRef(
+    val id: String,
+    val kind: MediaKind,
+    val width: Int,
+    val height: Int,
+)
+
+// Formato en el que viajan los bytes del adjunto.
+enum class MediaFormat {
+    JPEG,
+    PNG,
+}
+
+// Bytes ya comprimidos de un adjunto, listos para entregarse bajo demanda.
+class NotificationMedia(
+    val id: String,
+    val format: MediaFormat,
+    val bytes: ByteArray,
+)
+
 // Un mensaje dentro de un chat, tal como lo cuenta la notificación.
 data class ChatMessage(
     val sender: String,
     val text: String,
     val atMillis: Long,
     val me: Boolean,
+    val media: MediaRef? = null,
 )
 
 // Una notificación del celular, ya leída de Android.
@@ -32,7 +60,16 @@ data class PhoneNotification(
     val messages: List<ChatMessage> = emptyList(),
     // Foto del remitente, PNG pequeño.
     val avatar: ByteArray? = null,
+    // Imagen propia de la notificación (BigPictureStyle).
+    val media: MediaRef? = null,
 ) {
+    fun hasMedia(): Boolean = media != null || messages.any { it.media != null }
+
+    fun mediaIds(): Set<String> = buildSet {
+        media?.let { add(it.id) }
+        messages.forEach { message -> message.media?.let { add(it.id) } }
+    }
+
     // El avatar no cuenta para comparar: dos lecturas de la misma foto dan bytes distintos.
     override fun equals(other: Any?): Boolean =
         other is PhoneNotification && fields() == other.fields()
@@ -41,7 +78,7 @@ data class PhoneNotification(
 
     private fun fields() = listOf(
         key, app, title, text, postedAt, conversation, canReply, group, summary, clearable,
-        alerting, onlyAlertOnce, messages,
+        alerting, onlyAlertOnce, messages, media,
     )
 }
 
@@ -78,6 +115,11 @@ class NotificationBook(private val ownPackage: String) {
 
     fun get(key: String): PhoneNotification? = all[key]?.takeIf { it.key in shown }
 
+    // Ids de adjuntos referenciados por alguna notificación viva, para podar la caché en RAM.
+    fun activeMediaIds(): Set<String> = buildSet {
+        all.values.forEach { addAll(it.mediaIds()) }
+    }
+
     fun posted(item: PhoneNotification): List<FeedChange> {
         if (!shareable(item)) return removed(item.key)
         val before = all[item.key]
@@ -103,7 +145,7 @@ class NotificationBook(private val ownPackage: String) {
 
     private fun shareable(item: PhoneNotification) =
         item.clearable && item.app != ownPackage &&
-            (item.title.isNotBlank() || item.text.isNotBlank())
+            (item.title.isNotBlank() || item.text.isNotBlank() || item.hasMedia())
 
     private fun visible(item: PhoneNotification): Boolean {
         if (!item.summary) return true
