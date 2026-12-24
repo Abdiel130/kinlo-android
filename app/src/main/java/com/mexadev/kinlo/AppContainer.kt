@@ -13,6 +13,8 @@ import com.mexadev.kinlo.data.hub.android.AndroidMediaSource
 import com.mexadev.kinlo.data.hub.android.AndroidMessageSender
 import com.mexadev.kinlo.data.hub.android.AndroidNotificationSource
 import com.mexadev.kinlo.data.hub.android.ReplyHandle
+import com.mexadev.kinlo.data.hub.lyrics.FileLyricsCache
+import com.mexadev.kinlo.data.hub.lyrics.LrclibProvider
 import com.mexadev.kinlo.data.link.LinkCoordinator
 import com.mexadev.kinlo.data.link.PhoneProfile
 import com.mexadev.kinlo.data.link.android.AndroidBatterySource
@@ -26,12 +28,14 @@ import com.mexadev.kinlo.data.pairing.AndroidThisDeviceProvider
 import com.mexadev.kinlo.domain.Clock
 import com.mexadev.kinlo.domain.about.AboutRepository
 import com.mexadev.kinlo.domain.link.LinkRepository
+import com.mexadev.kinlo.domain.media.LyricsResolver
 import com.mexadev.kinlo.domain.messages.ReplyBook
 import com.mexadev.kinlo.domain.pairing.PairingRepository
 import com.mexadev.kinlo.domain.pairing.ThisDeviceProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
 import java.security.SecureRandom
 
 // Único lugar que conoce las implementaciones concretas.
@@ -63,7 +67,11 @@ class AppContainer(private val context: Context) {
             relays = listOf(
                 NotificationRelay(notificationSource, apps, clock),
                 MessageRelay(AndroidContactsSource(context), messageSender, apps),
-                MediaRelay(AndroidMediaSource(context, notificationSource.access, scope), apps),
+                MediaRelay(
+                    source = AndroidMediaSource(context, notificationSource.access, scope),
+                    apps = apps,
+                    lyrics = lyricsResolver,
+                ),
             ),
         ).also { it.start() }
     }
@@ -72,6 +80,12 @@ class AppContainer(private val context: Context) {
     private val replies = ReplyBook<ReplyHandle>()
     private val apps by lazy { AndroidAppCatalog(context) }
     private val messageSender by lazy { AndroidMessageSender(context, replies) }
+    private val lyricsResolver by lazy {
+        LyricsResolver(
+            providers = listOf(LrclibProvider(appVersion())),
+            cache = FileLyricsCache(File(context.cacheDir, "lyrics"), clock),
+        )
+    }
 
     // El lector de notificaciones de Android la busca aquí al conectarse.
     val notificationSource: AndroidNotificationSource by lazy {

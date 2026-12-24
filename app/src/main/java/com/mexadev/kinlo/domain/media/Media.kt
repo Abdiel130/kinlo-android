@@ -17,6 +17,35 @@ data class Track(
     val coverId: String?,
 )
 
+enum class RepeatMode { OFF, ONE, ALL }
+
+enum class AudioOutputKind { SPEAKER, WIRED, BLUETOOTH, CAST, OTHER }
+
+data class AudioOutput(val kind: AudioOutputKind, val name: String? = null)
+
+// Acción extra publicada por la app en su sesión de medios (guardar, pulgar abajo, +30 s…).
+data class CustomMediaAction(val id: String, val name: String, val iconId: String? = null)
+
+// Un elemento próximo de la cola de reproducción.
+data class QueueEntry(val id: Long, val title: String, val artist: String)
+
+// Una app con sesión de medios activa en el celular.
+data class MediaSessionInfo(
+    val app: String,
+    val title: String,
+    val artist: String,
+    val playing: Boolean,
+    val active: Boolean,
+)
+
+enum class OpenDelivery { OPENED, NOTIFIED }
+
+sealed interface OpenOutcome {
+    data class Done(val delivery: OpenDelivery) : OpenOutcome
+
+    data class Failed(val error: MediaError) : OpenOutcome
+}
+
 // Lo que suena en el celular en un instante. `measuredAt` es del reloj monótono del celular:
 // con él se sabe dónde va la canción sin volver a preguntarle a la app.
 data class NowPlaying(
@@ -33,6 +62,13 @@ data class NowPlaying(
     val canLike: Boolean,
     // null si la app no lo dice.
     val liked: Boolean?,
+    val canSpeed: Boolean = false,
+    val shuffle: Boolean? = null,
+    val repeat: RepeatMode? = null,
+    val actions: List<CustomMediaAction> = emptyList(),
+    val output: AudioOutput? = null,
+    val hasQueue: Boolean = false,
+    val sessions: Int = 1,
 ) {
     // Dónde va la canción en `at`, contando lo que avanzó desde que se midió.
     fun positionAt(at: Long): Long {

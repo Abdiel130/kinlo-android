@@ -7,6 +7,25 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+El celular ahora respalda el reproductor completo de la PC sin gastar
+batería de más: envía portadas grandes, la cola de reproducción, las apps
+activas, la salida de audio y las acciones propias de cada reproductor, y
+busca letras sincronizadas solo cuando abres el panel de letra en la PC.
+
+### Added
+- **Letras bajo demanda con caché local**: al abrir el modo letra en la PC,
+  el celular busca la letra sincronizada o simple en LRCLIB para la canción
+  actual y la guarda en una caché pequeña en el teléfono para no repetir
+  peticiones. Con el panel cerrado no busca ni descarga nada.
+- **Portadas en grande bajo pedido**: cuando abres el reproductor completo
+  en la PC, el celular entrega la portada en mayor resolución solo en ese
+  momento, sin subir el tráfico mientras usas el reproductor flotante.
+- **Controles y contexto completo de medios**: la PC ahora puede cambiar
+  aleatorio, repetir y velocidad de reproducción, ejecutar acciones propias
+  de cada app con su ícono, ver y saltar en la cola de reproducción, elegir
+  entre varias apps de audio activas, ver dónde suena el audio y abrir la
+  app de música directo en el celular.
+
 ## [0.3.0] - 2026-12-13
 
 Ahora tus PCs se conectan solas en cualquier Wi-Fi donde estén junto con

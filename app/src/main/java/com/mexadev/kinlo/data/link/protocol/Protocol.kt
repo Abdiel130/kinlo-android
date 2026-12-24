@@ -62,6 +62,17 @@ object Types {
     const val MEDIA_VOLUME = "media.volume"
     const val MEDIA_LIKE = "media.like"
     const val MEDIA_UNLIKE = "media.unlike"
+    const val MEDIA_ACTION_ICON = "media.actionIcon"
+    const val MEDIA_ACTION = "media.action"
+    const val MEDIA_SHUFFLE = "media.shuffle"
+    const val MEDIA_REPEAT = "media.repeat"
+    const val MEDIA_SPEED = "media.speed"
+    const val MEDIA_QUEUE = "media.queue"
+    const val MEDIA_SKIP_TO = "media.skipTo"
+    const val MEDIA_SESSIONS = "media.sessions"
+    const val MEDIA_USE = "media.use"
+    const val MEDIA_OPEN = "media.open"
+    const val MEDIA_LYRICS = "media.lyrics"
 }
 
 object Reasons {
@@ -240,13 +251,29 @@ data class MediaTrackBody(
 )
 
 @Serializable
+data class MediaActionBody(
+    val id: String,
+    val name: String,
+    val icon: String? = null,
+)
+
+@Serializable
+data class MediaOutputBody(
+    val kind: String,
+    val name: String? = null,
+)
+
+@Serializable
 data class MediaStateBody(
     val active: Boolean,
     val app: String? = null,
     val appName: String? = null,
+    val appIcon: String? = null,
     val track: MediaTrackBody? = null,
     val positionMs: Long = 0,
     val isPlaying: Boolean = false,
+    val speed: Float = 1f,
+    val canSpeed: Boolean = false,
     val volume: Int = 0,
     val canSeek: Boolean = false,
     val canNext: Boolean = false,
@@ -254,10 +281,77 @@ data class MediaStateBody(
     val canLike: Boolean = false,
     // Ausente si no se sabe: no es lo mismo que «no le gusta».
     val isLiked: Boolean? = null,
+    val shuffle: Boolean? = null,
+    val repeat: String? = null,
+    val actions: List<MediaActionBody> = emptyList(),
+    val output: MediaOutputBody? = null,
+    val hasQueue: Boolean = false,
+    val sessions: Int = 0,
 )
 
 @Serializable
 data class MediaCoverBody(val id: String, val image: String)
+
+@Serializable
+data class MediaCoverRequestBody(val id: String, val size: String = "large")
+
+@Serializable
+data class MediaCoverResultBody(val ok: Boolean = true, val id: String, val image: String)
+
+@Serializable
+data class MediaActionIconBody(val id: String, val image: String)
+
+@Serializable
+data class MediaActionInvokeBody(val id: String)
+
+@Serializable
+data class MediaShuffleBody(val on: Boolean)
+
+@Serializable
+data class MediaRepeatBody(val mode: String)
+
+@Serializable
+data class MediaSpeedBody(val rate: Float)
+
+@Serializable
+data class MediaQueueItemBody(val id: Long, val title: String, val artist: String = "")
+
+@Serializable
+data class MediaQueueResultBody(
+    val ok: Boolean = true,
+    val items: List<MediaQueueItemBody> = emptyList(),
+)
+
+@Serializable
+data class MediaSkipToBody(val queueId: Long)
+
+@Serializable
+data class MediaSessionBody(
+    val app: String,
+    val appName: String,
+    val title: String,
+    val artist: String = "",
+    val isPlaying: Boolean = false,
+    val active: Boolean = false,
+    val icon: String? = null,
+)
+
+@Serializable
+data class MediaSessionsResultBody(
+    val ok: Boolean = true,
+    val items: List<MediaSessionBody> = emptyList(),
+)
+
+@Serializable
+data class MediaUseBody(val app: String)
+
+@Serializable
+data class MediaLyricsResultBody(
+    val ok: Boolean = true,
+    val kind: String,
+    val text: String? = null,
+    val source: String? = null,
+)
 
 @Serializable
 data class SeekBody(val positionMs: Long)
