@@ -6,7 +6,11 @@ import com.mexadev.kinlo.data.link.server.Outgoing
 import com.mexadev.kinlo.domain.media.Cover
 import com.mexadev.kinlo.domain.media.MediaCommand
 import com.mexadev.kinlo.domain.media.MediaOutcome
+import com.mexadev.kinlo.domain.media.MediaSessionInfo
 import com.mexadev.kinlo.domain.media.NowPlaying
+import com.mexadev.kinlo.domain.media.OpenOutcome
+import com.mexadev.kinlo.domain.media.QueueEntry
+import com.mexadev.kinlo.domain.media.RepeatMode
 import com.mexadev.kinlo.domain.messages.Channel
 import com.mexadev.kinlo.domain.messages.Contact
 import com.mexadev.kinlo.domain.messages.SendOutcome
@@ -53,6 +57,12 @@ interface MediaSource {
     // Portada de la canción actual si su id coincide.
     fun cover(id: String): Cover?
 
+    // Portada en grande (hasta 640 px), solo bajo pedido con el reproductor completo abierto.
+    fun largeCover(id: String): Cover?
+
+    // Ícono PNG de una acción propia de la app, si ya se rasterizó.
+    fun actionIcon(id: String): ByteArray?
+
     fun command(command: MediaCommand): MediaOutcome
 
     fun seek(positionMs: Long): MediaOutcome
@@ -60,6 +70,24 @@ interface MediaSource {
     fun volume(percent: Int): MediaOutcome
 
     fun like(liked: Boolean): MediaOutcome
+
+    fun customAction(id: String): MediaOutcome
+
+    fun shuffle(on: Boolean): MediaOutcome
+
+    fun repeat(mode: RepeatMode): MediaOutcome
+
+    fun speed(rate: Float): MediaOutcome
+
+    fun queue(): List<QueueEntry>
+
+    fun skipTo(queueId: Long): MediaOutcome
+
+    fun sessions(): List<MediaSessionInfo>
+
+    fun useSession(app: String): MediaOutcome
+
+    fun openApp(): OpenOutcome
 }
 
 // Nombre, ícono y color de una app instalada.
