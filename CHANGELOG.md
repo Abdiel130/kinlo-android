@@ -7,6 +7,8 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 El celular ahora respalda el reproductor completo de la PC sin gastar
 batería de más: envía portadas grandes, la cola de reproducción, las apps
 activas, la salida de audio y las acciones propias de cada reproductor, y
